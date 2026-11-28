@@ -39,10 +39,12 @@ export function extractJob(text: string, from: JobSource): JobPost {
   const remote = extractRemote(text);
   const salary = extractSalary(text);
   const visa = extractVisa(text);
+  // GitLab's own posts say "GitLab" in every paragraph: that is not its stack
+  const company = from.company?.toLowerCase();
   return {
     ...from,
     id: jobId(from.url, from.title),
-    stack: extractStack(text),
+    stack: extractStack(text).filter((name) => name.toLowerCase() !== company),
     remote,
     ...extractLocation(text, remote),
     ...(salary && { salary }),

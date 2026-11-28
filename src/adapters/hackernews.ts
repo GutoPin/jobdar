@@ -36,9 +36,10 @@ function textOf(node: Node): string {
 /** The monthly "Ask HN: Who is hiring?" threads on Hacker News. */
 export const hackernews: SiteAdapter = {
   source: "hackernews",
+  host: "news.ycombinator.com",
 
   matches(url, doc) {
-    if (url.hostname !== "news.ycombinator.com" || url.pathname !== "/item") {
+    if (url.hostname !== this.host || url.pathname !== "/item") {
       return false;
     }
     // "Who wants to be hired?" shares host, markup and author, but its

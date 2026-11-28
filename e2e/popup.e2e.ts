@@ -104,6 +104,8 @@ test("the popup says what to open on a page it does not read", async ({
   // opened as a tab with nothing replaced: the active tab is the popup itself
   const popup = await context.newPage();
   await popup.goto(`${extension}/popup.html`);
-  await expect(popup.getByText("Abre un hilo «Who is hiring?»")).toBeVisible();
+  await expect(
+    popup.getByText("Abre una oferta en Greenhouse, Lever o Ashby"),
+  ).toBeVisible();
   await expect(popup.getByRole("button")).toHaveCount(0);
 });

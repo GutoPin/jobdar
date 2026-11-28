@@ -18,8 +18,8 @@ const SYMBOLS: Record<string, string> = {
 const CODE =
   "USD|EUR|GBP|CAD|AUD|NZD|CHF|SEK|NOK|DKK|PLN|BRL|MXN|ARS|COP|CLP|PEN|INR|SGD|JPY|ILS";
 const SYMBOL = String.raw`(?:US|CA|C|AU|A|NZ|S|R)?\$|€|£|₹`;
-// 120,000 and 120.000 are thousands; 1.5 is a decimal
-const NUMBER = String.raw`\d{1,3}(?:[.,]\d{3})+|\d+(?:\.\d+)?`;
+// 120,000 and 120.000 are thousands, with or without cents; 1.5 is a decimal
+const NUMBER = String.raw`\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?(?!\d)|\d+(?:\.\d+)?`;
 const UNIT = "k|mm?|bn?|million|billion";
 
 /** One end of a range: currency before, number, k, currency after. */
@@ -44,7 +44,7 @@ const MONTH = /mo|mes|mensual/i;
 
 // money that is not pay, recognised by the words right before or right after
 const NOT_PAY_BEFORE =
-  /(?:bonus|stipend|budget|allowance|funding|raised?|valuation|revenue|grant|prize|worth|size)\s*(?:of|is|was|:|-|–|up to|over|at)?\s*(?:an?\s+|about\s+)?$/i;
+  /(?:bonus|stipend|budget|allowance|funding|raised?|valuation|revenue|grant|prize|worth|size|HRA|HSA|FSA|match|reimbursement|contribution|coverage|benefit)\s*(?:of|is|was|:|-|–|up to|over|at)?\s*\(?\s*(?:an?\s+|about\s+)?$/i;
 const NOT_PAY_AFTER =
   /^\s*(?:sign(?:ing|-on)?[ -]bonus|bonus|stipend|budget|allowance|relocation|in funding|funding|seed|series\b|round|raised|valuation|grant|arr\b|mrr\b|revenue|home office|learning|equipment|referral)/i;
 
@@ -55,8 +55,10 @@ const LIMITS = {
 } as const;
 
 function toNumber(text: string): number {
-  return /^\d{1,3}(?:[.,]\d{3})+$/.test(text)
-    ? Number(text.replace(/[.,]/g, ""))
+  const [, thousands, cents = "0"] =
+    /^(\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{2}))?$/.exec(text) ?? [];
+  return thousands
+    ? Number(`${thousands.replace(/[.,]/g, "")}.${cents}`)
     : Number(text);
 }
 

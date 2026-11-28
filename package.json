@@ -19,7 +19,7 @@
     "format": "biome check --write",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "wxt build && playwright test",
+    "e2e": "wxt build && wxt build -b firefox && playwright test",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

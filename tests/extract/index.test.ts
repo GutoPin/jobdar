@@ -50,6 +50,19 @@ describe("extractJob", () => {
     expect(Object.keys(job)).not.toContain("timezone");
   });
 
+  it("does not list the company itself in its own stack", () => {
+    const job = extractJob(
+      "Supabase | Engineer | Remote\n\nAbout Supabase: we build on Postgres and Go.",
+      { ...from, company: "Supabase" },
+    );
+    expect(job.stack).toEqual(["PostgreSQL", "Go"]);
+    // someone else's post that uses it still says so
+    expect(
+      extractJob("We build on Supabase and Go.", { ...from, company: "Acme" })
+        .stack,
+    ).toEqual(["Supabase", "Go"]);
+  });
+
   it("gives the same id to the same url and title, and only to them", () => {
     expect(jobId("https://a.example/1", "Engineer")).toBe(
       jobId("https://a.example/1", "Engineer"),

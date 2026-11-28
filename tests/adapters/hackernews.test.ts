@@ -48,7 +48,10 @@ describe("hackernews adapter: which pages", () => {
 });
 
 describe("hackernews adapter: posts", () => {
-  const posts = hackernews.posts(parse(page));
+  const posts = hackernews.posts(
+    parse(page),
+    new URL("https://news.ycombinator.com/item?id=50338728"),
+  );
 
   it("takes top-level comments only, skipping replies and dead comments", () => {
     // the saved page has 15 job posts, 2 replies, 1 dead comment and 1 comment that is just "."

@@ -13,7 +13,8 @@ export const t = {
   noVisa: "Sin visa",
   labelName: "Resumen de la oferta, por Jobdar",
 
-  noPost: "Abre un hilo «Who is hiring?» de Hacker News para ver sus ofertas.",
+  noPost:
+    "Abre una oferta en Greenhouse, Lever o Ashby, o un hilo «Who is hiring?» de Hacker News.",
   noTitle: "Oferta sin título",
   notStated: "No lo dice",
   yes: "Sí",

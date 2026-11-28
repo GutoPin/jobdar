@@ -26,7 +26,9 @@ export function JobLabel({
           {parts.where}
           {parts.timezone && <small>{parts.timezone}</small>}
         </span>
-        <span className="salary">{parts.salary}</span>
+        <span className="salary" title={parts.salary}>
+          {parts.salary}
+        </span>
         <span className="visa" data-tone={parts.visaTone}>
           {parts.visa}
         </span>

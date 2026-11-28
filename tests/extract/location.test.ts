@@ -207,6 +207,36 @@ describe("extractLocation: who can apply", () => {
       acceptsLatam: "unknown",
     });
   });
+
+  it("lets the header decide when it names a place, whatever the body adds", () => {
+    // a job board's own location field against the company's standard text
+    expect(
+      extractLocation(
+        "Acme | Engineer | Remote, Canada\n\nAbout us\nRemote-Global\nWe hire in many places.",
+      ),
+    ).toEqual({ locations: ["Canada"], acceptsLatam: false });
+    expect(
+      extractLocation(
+        "Acme | Engineer | Remote, United Kingdom\n\nThe salary range below is for residents of the United States only.",
+      ),
+    ).toEqual({ locations: ["UK"], acceptsLatam: false });
+  });
+
+  it("still reads the body when the header names no place", () => {
+    expect(
+      extractLocation(
+        "Acme | Engineer | Remote\n\nThis role is open to candidates based in the US and Europe.",
+      ).locations,
+    ).toEqual(["US", "Europe"]);
+  });
+
+  it("does not take a job title for a place", () => {
+    expect(
+      extractLocation(
+        "Acme | Global Demo Engineer | San Francisco, California | Onsite",
+      ),
+    ).toEqual({ locations: [], acceptsLatam: "unknown" });
+  });
 });
 
 describe("extractLocation: time zone", () => {

@@ -12,7 +12,7 @@
 .strip {
   display: grid;
   grid-template-columns:
-    5.5em minmax(0, 13em) minmax(0, 12em) 4.5em minmax(0, 1fr)
+    5.5em minmax(0, 13em) minmax(0, 17em) 4.5em minmax(0, 1fr)
     auto;
   column-gap: 12px;
   align-items: baseline;

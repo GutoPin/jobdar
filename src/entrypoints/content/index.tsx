@@ -2,7 +2,10 @@ import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
 import { defineContentScript } from "wxt/utils/define-content-script";
+import { ADAPTERS } from "../../adapters";
+import { generic } from "../../adapters/generic";
 import { hackernews } from "../../adapters/hackernews";
+import type { FoundPost } from "../../adapters/types";
 import { extractJob } from "../../extract";
 import type { SelectedRequest } from "../../lib/messages";
 import type { JobPost } from "../../lib/model";
@@ -10,8 +13,15 @@ import { JobLabel } from "../../ui/JobLabel";
 import css from "../../ui/label.css?inline";
 import { SaveButton, useSaved } from "../../ui/SaveButton";
 
+/** How long a page that draws itself gets before the generic reader steps in. */
+const GRACE = 3000;
+/** A page that keeps taking the label out wins: it is put back this many times. */
+const MAX_MOVES = 10;
+
 interface Labelled {
   job: JobPost;
+  /** what the post said when it was read */
+  text: string;
   /** element added to the page; its shadow root keeps the two styles apart */
   host: HTMLElement;
   /** where React renders, inside the shadow root */
@@ -32,14 +42,25 @@ function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
 }
 
 export default defineContentScript({
-  matches: ["https://news.ycombinator.com/item*"],
+  // one per adapter: the manifest needs them written out
+  matches: [
+    "https://news.ycombinator.com/item*",
+    "https://job-boards.greenhouse.io/*",
+    "https://jobs.lever.co/*",
+    "https://jobs.ashbyhq.com/*",
+  ],
 
-  main() {
-    if (!hackernews.matches(new URL(location.href), document)) return;
+  main(ctx) {
+    const adapter = ADAPTERS.find(({ host }) => host === location.hostname);
+    if (!adapter) return;
 
-    const capturedAt = new Date().toISOString();
-    const labelled: Labelled[] = [];
+    // one React tree for the whole page; each label is a portal into its host
+    const root = createRoot(document.createElement("div"));
+    let labelled: Labelled[] = [];
     let selected: Labelled | undefined;
+    let address = "";
+    let settled = !adapter.dynamic;
+    let moves = 0;
 
     const select = (entry: Labelled) => {
       selected?.host.removeAttribute("data-selected");
@@ -47,11 +68,11 @@ export default defineContentScript({
       selected = entry;
     };
 
-    for (const { element, text, ...page } of hackernews.posts(document)) {
+    const label = ({ element: _, text, ...page }: FoundPost): Labelled => {
       const job = extractJob(text, {
         ...page,
-        source: hackernews.source,
-        capturedAt,
+        source: adapter.source,
+        capturedAt: new Date().toISOString(),
       });
 
       const host = document.createElement("div");
@@ -61,20 +82,87 @@ export default defineContentScript({
       const mount = document.createElement("div");
       host.attachShadow({ mode: "open" }).append(style, mount);
 
-      const entry = { job, host, mount };
+      const entry = { job, text, host, mount };
       // a click picks the post for the popup; so does tabbing into the label
       host.addEventListener("click", () => select(entry));
       host.addEventListener("focusin", () => select(entry));
-      element.before(host);
-      labelled.push(entry);
-    }
-    if (labelled.length === 0) return;
+      return entry;
+    };
 
-    const ids = labelled.map(({ job }) => job.id);
-    // one React tree for the whole page; each label is a portal into its host
-    createRoot(document.createElement("div")).render(
-      <Labels labelled={labelled} ids={ids} />,
-    );
+    const find = (url: URL): FoundPost[] => {
+      if (!adapter.matches(url, document)) return [];
+      const posts = adapter.posts(document, url);
+      // a thread is many posts: reading the whole page as one would be a guess
+      if (posts.length > 0 || adapter === hackernews) return posts;
+      // a page still drawing itself has not failed
+      return settled ? generic.posts(document, url) : [];
+    };
+
+    /** Makes the labels on the page match the posts on it. Safe to repeat. */
+    const scan = () => {
+      if (location.href !== address) {
+        address = location.href;
+        moves = 0;
+        if (adapter.dynamic) {
+          settled = false;
+          const here = address;
+          ctx.setTimeout(() => {
+            if (address !== here) return;
+            settled = true;
+            scan();
+          }, GRACE);
+        }
+      }
+
+      const next = find(new URL(address)).map((post) => {
+        const old = labelled.find(
+          ({ job, text }) => job.url === post.url && text === post.text,
+        );
+        const entry = old ?? label(post);
+        // gone when the site redrew that part of the page
+        const inPlace = entry.host.nextElementSibling === post.element;
+        if (!inPlace && (!old || moves++ < MAX_MOVES)) {
+          post.element.before(entry.host);
+        }
+        return entry;
+      });
+      if (
+        next.length === labelled.length &&
+        next.every((entry, i) => entry === labelled[i])
+      ) {
+        return;
+      }
+
+      for (const entry of labelled) {
+        if (!next.includes(entry)) entry.host.remove();
+      }
+      if (selected && !next.includes(selected)) selected = undefined;
+      labelled = next;
+      root.render(
+        <Labels labelled={next} ids={next.map(({ job }) => job.id)} />,
+      );
+    };
+
+    scan();
+    if (adapter.dynamic) {
+      let waiting = false;
+      // at most one scan every 150 ms, however busy the page is
+      const soon = () => {
+        if (waiting) return;
+        waiting = true;
+        ctx.setTimeout(() => {
+          waiting = false;
+          scan();
+        }, 150);
+      };
+      const observer = new MutationObserver(soon);
+      // the document, not its body: a site can throw away <html> itself and
+      // draw a new one (React does, when the page the server sent does not fit)
+      observer.observe(document, { childList: true, subtree: true });
+      ctx.onInvalidated(() => observer.disconnect());
+      // the address can change with nothing redrawn yet
+      ctx.addEventListener(window, "wxt:locationchange", soon);
+    }
 
     browser.runtime.onMessage.addListener(
       (message: SelectedRequest, _sender, sendResponse) => {

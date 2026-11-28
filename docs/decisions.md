@@ -261,3 +261,107 @@ asks for nothing beyond the content script's site.
 
 Node has no IndexedDB; this lets the storage tests run with the rest instead of only inside a
 browser.
+
+## Phase 4 · More sites
+
+### An adapter writes the text the way a Hacker News post is written
+
+First line: company, title and the page's own fields (location, team, workplace type) joined with
+`|`; then the description. The extractors already trust a first line of that shape over the body, so
+no extractor knows which site the text came from.
+
+### Only the post is read
+
+Greenhouse puts the application form on the same page, and its phone field lists every country in
+the world. The text reader skips forms, buttons, menus and scripts, and each adapter starts from the
+description, not from the page.
+
+### A place in the header wins over places in the body
+
+Found by running the extractors over 127 real descriptions from the three services' public listings:
+a job whose location field said "Remote, Canada" came out as open worldwide, because the company's
+standard text says "Remote-Global". When the header names a place, the body cannot widen it. On the
+235 Hacker News posts used before this changed three results, none for the worse.
+
+### Other misses the same sweep found, all fixed with a test first
+
+A benefit read as the salary ("Fertility HRA (up to $10,000 per year)"); "Global" in a job title
+read as "worldwide"; the company's own name listed in its stack on GitLab's and Supabase's posts;
+salaries written with cents.
+
+### One job, one address
+
+The link kept is origin plus path. People arrive with tracking tails (`?gh_src=...`), and the id of
+a saved job is a hash of its link and title: without this the same job would be saved twice.
+
+### Some pages draw themselves, so the content script keeps watching them
+
+Ashby arrives empty and Greenhouse's board opens a job without loading a page. For those sites a
+`MutationObserver` asks for a new scan, at most one every 150 ms. A scan is safe to repeat: the same
+post keeps the same label (and its "saved" state), a post that is gone loses it, a label the site
+removed is put back, up to ten times per address so the extension never fights a page over it.
+
+### It watches the document, not its body
+
+Found on the live Greenhouse page: React sometimes throws away the whole `<html>` element and builds
+a new one. An observer on the old `<body>` saw nothing and the label stayed in a page that was no
+longer on screen.
+
+### On Greenhouse the label goes inside the description's own HTML
+
+Greenhouse's page is drawn by the server and again by React, which checks every node against what it
+expected ("hydration") and discards the page on a difference. With the label next to the
+description, six of six loads of a live job ended in that error; without the extension, none of six.
+The description's HTML is inserted as it comes and React does not look inside, so the label is now
+its first child: zero of six, against one of six for the bare page.
+
+### A generic reader for when a site changes
+
+It reads the `JobPosting` data many sites publish for search engines and, failing that, the first
+heading and the main content. It is used when an adapter recognises the address but finds nothing.
+On a site that draws itself it waits three seconds first: a page that is still loading has not
+failed. It is never used on a Hacker News thread, where reading the whole page as one post would be
+a guess.
+
+### Lists of jobs and application forms get no label
+
+Each adapter accepts only the address of one job. Lever's form lives at `/apply` under it and
+repeats the job's header.
+
+### The manifest names whole hosts for the three boards
+
+The script has to be there already when a job opens from the list without loading a page. It still
+asks for no permissions; a test reads both built manifests and compares their hosts with the list of
+adapters.
+
+### Fixtures are real pages, trimmed
+
+One per site, saved after it finished drawing, without scripts, styles or images, with the company
+renamed. The end-to-end tests serve them under the directives of each site's real security policy
+that could stop a label, and draw Ashby's page late the way its own code does.
+
+### Checked once against the live sites
+
+The built extension on one live job of each: label present from the first second to the eighth, none
+on Lever's form or Ashby's list, no console error that the bare page does not also give. This is a
+manual check, not part of CI.
+
+### Known misses
+
+Cities are still unknown: "New York, NY / Toronto" gives no limit, and neither does "Bangalore,
+India" on a remote role. US states are not read ("California, Washington, and Oregon only"). "Middle
+Eastern timezones" comes out as "Eastern timezones". Boards embedded in a company's own domain are
+not read. The generic reader puts its label next to the heading, which on a redesigned Greenhouse
+could trip the same React check.
+
+### LinkedIn is left out
+
+Its [help page](https://www.linkedin.com/help/linkedin/answer/a1341387) says it does not permit browser
+extensions that "scrape, modify the appearance of, or automate activity" on the site, and that members
+who use them risk losing their account. The label changes how the page looks. Someone looking for a job
+cannot afford that risk for a summary line.
+
+### Wellfound is left out for now
+
+It shows jobs to a logged-in session only, and its terms restrict copying content. Saving a post would
+copy part of it.

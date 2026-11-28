@@ -180,6 +180,30 @@ describe("extractSalary", () => {
     );
   });
 
+  it("reads amounts written with cents", () => {
+    expect(
+      extractSalary(
+        "The base range for this position is 132,948.00–189,927.00 USD, plus equity.",
+      ),
+    ).toEqual({
+      min: 132948,
+      max: 189927,
+      currency: "USD",
+      period: "year",
+      raw: "132,948.00–189,927.00 USD",
+    });
+    expect(extractSalary("Pay: $55.50 - $75.25/hr")).toMatchObject({
+      min: 55.5,
+      max: 75.25,
+      period: "hour",
+    });
+    expect(extractSalary("€4.500,00 al mes")).toMatchObject({
+      min: 4500,
+      currency: "EUR",
+      period: "month",
+    });
+  });
+
   it("keeps the upper bound when the amount is approximate", () => {
     expect(extractSalary("senior track up to ~$750k cash plus equity")).toEqual(
       {
@@ -218,5 +242,17 @@ describe("extractSalary", () => {
     expect(extractSalary("Engineer 2 - $150k")).toEqual(
       year(150000, 150000, "USD", "$150k"),
     );
+  });
+
+  it("does not take a benefit with a yearly limit for the pay", () => {
+    expect(
+      extractSalary("- Fertility HRA (up to $10,000 per year)"),
+    ).toBeUndefined();
+    expect(
+      extractSalary("401(k) match: up to $12,000 per year"),
+    ).toBeUndefined();
+    expect(
+      extractSalary("Tuition reimbursement of $15,000 a year"),
+    ).toBeUndefined();
   });
 });

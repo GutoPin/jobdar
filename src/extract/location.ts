@@ -270,9 +270,12 @@ export function extractLocation(
     offset += field.length + 1;
   }
 
-  // for an office job the header names where the office is
+  // for an office job the header names where the office is; no office is
+  // "worldwide", so that word there belongs to a title: "Global Demo Engineer"
   if (remote === "onsite" || remote === "hybrid") {
-    found.push(...findPlaces(firstLine));
+    found.push(
+      ...findPlaces(firstLine).filter(({ name }) => name !== "Worldwide"),
+    );
   }
 
   for (const phrase of masked.matchAll(REQUIREMENT)) {
@@ -289,7 +292,12 @@ export function extractLocation(
     }
   }
 
-  const byPosition = found.sort((a, b) => a.start - b.start);
+  // The header is where a post, or a job board's own location field, says
+  // where the role is. When it names a place, the body cannot widen it: a
+  // company's standard paragraph ("we hire globally") is not about this role.
+  const inHeader = found.filter((place) => place.start < firstLineEnd);
+  const stated = inHeader.length > 0 ? inHeader : found;
+  const byPosition = stated.sort((a, b) => a.start - b.start);
   const locations = [...new Set(byPosition.map((p) => p.name))];
   const acceptsLatam = byPosition.some((p) => p.latam)
     ? true
