@@ -12,4 +12,8 @@ export interface SelectedRequest {
 export type StoreRequest =
   | { type: "jobdar/save"; job: JobPost }
   | { type: "jobdar/saved"; ids: string[] }
-  | { type: "jobdar/profile" };
+  | { type: "jobdar/profile" }
+  /** is the AI switched on? The answer never carries the key */
+  | { type: "jobdar/ai" }
+  /** ask the AI about one post; `text` is what the page said */
+  | { type: "jobdar/fill"; job: JobPost; text: string };

@@ -16,9 +16,13 @@ export interface LabelParts {
   stack: string;
   /** technologies that did not fit in `stack` */
   more: number;
+  /** which of the parts above the AI filled in */
+  ai: { mode: boolean; where: boolean; salary: boolean };
 }
 
 const SHOWN = 6;
+const byAi = (job: JobPost, field: string) =>
+  job.fromAi?.includes(field) ?? false;
 
 /** The short texts of the label. Empty string where the post says nothing. */
 export function labelParts(job: JobPost): LabelParts {
@@ -36,6 +40,11 @@ export function labelParts(job: JobPost): LabelParts {
     visaTone: job.visa === undefined ? undefined : job.visa ? "open" : "closed",
     stack: job.stack.slice(0, SHOWN).join(", "),
     more: Math.max(0, job.stack.length - SHOWN),
+    ai: {
+      mode: byAi(job, "remote"),
+      where: byAi(job, "locations"),
+      salary: byAi(job, "salary"),
+    },
   };
 }
 
@@ -113,16 +122,22 @@ export function detailRows(
   const { salary } = job;
   const yesNo = (value: boolean | "unknown" | undefined) =>
     value === true ? t.yes : value === false ? t.no : "";
+  // a value the AI filled in says so; an empty one has nothing to mark
+  const from = (field: string, value: string) =>
+    value && byAi(job, field) ? `${value} ${t.ai.tag}` : value;
   const rows: [string, string][] = [
-    [t.fields.remote, t.remote[job.remote]],
-    [t.fields.locations, job.locations.join(", ")],
-    [t.fields.timezone, job.timezone ?? ""],
-    [t.fields.acceptsLatam, yesNo(job.acceptsLatam)],
+    [t.fields.remote, from("remote", t.remote[job.remote])],
+    [t.fields.locations, from("locations", job.locations.join(", "))],
+    [t.fields.timezone, from("locations", job.timezone ?? "")],
+    [t.fields.acceptsLatam, from("locations", yesNo(job.acceptsLatam))],
     [
       t.fields.salary,
-      salary
-        ? `${salary.raw} (${salary.currency}, ${t.period[salary.period]})`
-        : "",
+      from(
+        "salary",
+        salary
+          ? `${salary.raw} (${salary.currency}, ${t.period[salary.period]})`
+          : "",
+      ),
     ],
     [t.fields.visa, yesNo(job.visa)],
     [t.fields.stack, job.stack.join(", ")],

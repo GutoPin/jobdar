@@ -55,6 +55,7 @@ describe("labelParts", () => {
       visa: "",
       stack: "",
       more: 0,
+      ai: { mode: false, where: false, salary: false },
     });
   });
 
@@ -94,6 +95,46 @@ describe("labelParts", () => {
       stack: "Go, Rust, AWS, React, SQL, Git",
       more: 2,
     });
+  });
+});
+
+describe("what the AI filled in", () => {
+  const filled = job({
+    remote: "remote",
+    locations: ["US"],
+    acceptsLatam: false,
+    timezone: "EST",
+    salary: { min: 1, currency: "USD", period: "year", raw: "$120k" },
+    fromAi: ["salary", "locations"],
+  });
+
+  it("is marked on the label, part by part", () => {
+    expect(labelParts(filled).ai).toEqual({
+      mode: false,
+      where: true,
+      salary: true,
+    });
+    expect(labelParts(job({ remote: "remote" })).ai).toEqual({
+      mode: false,
+      where: false,
+      salary: false,
+    });
+  });
+
+  it("is marked in the detail, row by row", () => {
+    const rows = new Map(detailRows(filled));
+    expect(rows.get(t.fields.salary)).toBe(`$120k (USD, al año) ${t.ai.tag}`);
+    expect(rows.get(t.fields.locations)).toBe(`US ${t.ai.tag}`);
+    expect(rows.get(t.fields.timezone)).toBe(`EST ${t.ai.tag}`);
+    expect(rows.get(t.fields.acceptsLatam)).toBe(`${t.no} ${t.ai.tag}`);
+    expect(rows.get(t.fields.remote)).toBe(t.remote.remote);
+  });
+
+  it("does not mark a row that has nothing in it", () => {
+    const rows = new Map(
+      detailRows(job({ locations: ["US"], fromAi: ["locations"] })),
+    );
+    expect(rows.get(t.fields.timezone)).toBe(t.notStated);
   });
 });
 

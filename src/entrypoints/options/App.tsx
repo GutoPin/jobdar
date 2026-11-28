@@ -6,6 +6,7 @@ import { ProfileSchema } from "../../lib/schema";
 import { t } from "../../lib/strings";
 import { COUNTRIES } from "../../match/score";
 import { getProfile, saveProfile } from "../../storage/db";
+import { AiForm } from "./AiForm";
 
 const PERIODS: Salary["period"][] = ["year", "month", "hour"];
 const field = "rounded-sm border border-line bg-white px-2 py-1.5 text-ink";
@@ -15,6 +16,7 @@ export function App() {
   const [form, setForm] = useState<ProfileForm>();
   const [state, setState] = useState<"saved" | "failed" | "loadFailed">();
   const zones = useId();
+  const heading = useId();
 
   useEffect(() => {
     // the browser's own time zone is the starting guess
@@ -50,9 +52,16 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-paper p-6 text-sm">
-      <form className="grid max-w-xl gap-5" onSubmit={submit}>
+      <form
+        className="grid max-w-xl gap-5"
+        aria-labelledby={heading}
+        onSubmit={submit}
+      >
         <header>
-          <h1 className="border-l-2 border-ink pl-2 text-xl font-semibold">
+          <h1
+            id={heading}
+            className="border-l-2 border-ink pl-2 text-xl font-semibold"
+          >
             {t.profile.title}
           </h1>
           <p className={`mt-2 ${hint}`}>{t.profile.intro}</p>
@@ -181,6 +190,7 @@ export function App() {
           </p>
         </div>
       </form>
+      <AiForm />
     </div>
   );
 }

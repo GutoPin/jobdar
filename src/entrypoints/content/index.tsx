@@ -1,3 +1,4 @@
+import { useReducer } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
@@ -7,9 +8,13 @@ import { generic } from "../../adapters/generic";
 import { hackernews } from "../../adapters/hackernews";
 import type { FoundPost } from "../../adapters/types";
 import { extractJob } from "../../extract";
+import { missing } from "../../lib/ai";
 import type { SelectedRequest } from "../../lib/messages";
 import type { JobPost } from "../../lib/model";
+import { sendFill } from "../../lib/send";
+import { t } from "../../lib/strings";
 import { scoreJob } from "../../match/score";
+import { AiButton, useAi } from "../../ui/AiButton";
 import { JobLabel } from "../../ui/JobLabel";
 import { matchParts } from "../../ui/label";
 import css from "../../ui/label.css?inline";
@@ -34,8 +39,20 @@ interface Labelled {
 function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
   const [saved, save] = useSaved(ids);
   const profile = useProfile();
-  return labelled.map(({ job, mount }) =>
-    createPortal(
+  const aiOn = useAi();
+  // an entry is given its filled post in place; this draws the labels again
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+
+  return labelled.map((entry) => {
+    const { job, mount } = entry;
+    const fill = async () => {
+      // the entry is what the popup is answered from, so the post goes there
+      entry.job = await sendFill(job, entry.text);
+      // a post saved before asking is saved again, with what was added
+      if (saved.has(job.id)) await save(entry.job);
+      redraw();
+    };
+    return createPortal(
       <JobLabel
         job={job}
         match={
@@ -44,12 +61,19 @@ function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
             : undefined
         }
       >
+        {/* offered once per post, and only where something is missing */}
+        {aiOn && !job.fromAi && missing(job).length > 0 && (
+          <AiButton onFill={fill} />
+        )}
+        {job.fromAi?.length === 0 && (
+          <span className="asked">{t.ai.nothing}</span>
+        )}
         <SaveButton saved={saved.has(job.id)} onSave={() => save(job)} />
       </JobLabel>,
       mount,
       job.id,
-    ),
-  );
+    );
+  });
 }
 
 export default defineContentScript({

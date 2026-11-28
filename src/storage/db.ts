@@ -1,9 +1,11 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
+import { type AiSettings, keepFilled } from "../lib/ai";
 import type { JobPost, Profile, Status, TrackedJob } from "../lib/model";
 
 export const db = new Dexie("jobdar") as Dexie & {
   jobs: EntityTable<TrackedJob, "id">;
   profile: Table<Profile, string>;
+  settings: Table<AiSettings, string>;
 };
 
 // Schema changes go in a new db.version(2).stores(...).upgrade(...) below this
@@ -17,7 +19,20 @@ db.version(1).stores({ jobs: "id" });
 // when saving instead of being a field, so the row is the Profile as it is.
 db.version(2).stores({ profile: "" });
 
+// Version 3 adds the AI settings the same way: one row under a fixed key.
+db.version(3).stores({ settings: "" });
+
 const ME = "me";
+const AI = "ai";
+
+/** The AI settings, if the user has ever saved them. The key lives here only. */
+export function getAi(): Promise<AiSettings | undefined> {
+  return db.settings.get(AI);
+}
+
+export async function saveAi(settings: AiSettings): Promise<void> {
+  await db.settings.put(settings, AI);
+}
 
 /** The user's profile, if they have filled it in. */
 export function getProfile(): Promise<Profile | undefined> {
@@ -31,15 +46,17 @@ export async function saveProfile(profile: Profile): Promise<void> {
 /**
  * Saves a post. Saving one that is already there refreshes what was read from
  * the page and keeps what the user added: status, notes and when they changed.
+ * It also keeps what the AI filled in, which reading the page does not find.
  */
 export function saveJob(post: JobPost, now: string): Promise<void> {
   return db.transaction("rw", db.jobs, async () => {
-    const { status, notes, updatedAt } = (await db.jobs.get(post.id)) ?? {
+    const stored = await db.jobs.get(post.id);
+    const { status, notes, updatedAt } = stored ?? {
       status: "saved",
       updatedAt: now,
     };
     await db.jobs.put({
-      ...post,
+      ...keepFilled(post, stored),
       status,
       updatedAt,
       ...(notes !== undefined && { notes }),

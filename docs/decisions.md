@@ -447,3 +447,108 @@ root stays open and the privacy text has to say this.
 A tab that was already open shows the new score only after a reload. A country outside the table of
 48 cannot be chosen. The weights are a first guess: fifteen fixtures pin the score in the tests, and
 a real job search has not been run against them yet.
+
+## Phase 6 · Optional AI
+
+### Off until the user switches it on
+
+The switch and the user's API key are one row in a third table of the extension's database (version
+3). The key is never in an export and never reaches a script that runs inside a web page: such a
+script can only ask "is the AI on?" and gets yes or no.
+
+### One provider: the Claude API, with the user's own key
+
+The request goes straight from the background to `api.anthropic.com`. There is no server of ours in
+between.
+
+### No new permission
+
+The API answers requests from a browser origin, so the manifest is the same as before. This was
+checked once for real, with a made-up key: the built extension sent the request and got "invalid
+key" back, not a blocked request. The alternative was an optional host permission; it would add a
+manifest entry and a browser prompt for nothing.
+
+### Asked on a click, one post at a time
+
+A thread has hundreds of posts and every request is paid for by the user, so nothing is sent until
+they press the button on one label. The button is only there when the heuristics found no salary, no
+work mode or no place.
+
+### Visa and stack are not asked
+
+Few posts mention a visa, so the button would be on almost every label. A stack answer would be read
+back through the dictionary that already found nothing.
+
+### What is sent
+
+The text of that one post, as the adapter read it, and fixed instructions. Not the profile, not the
+saved posts, not the address of the page. A text longer than 60,000 characters is not sent at all:
+it comes from a web page and every character is paid for.
+
+### The model rewrites; the parsers decide
+
+The model answers three questions, each with a short phrase in a fixed form ("$120,000 - $150,000
+USD per year", "Remote", "US, Canada") or null. Zod checks the shape of the answer. Then each phrase
+is read by the same extractor that reads posts, written the way a post's first line is. A phrase the
+extractor cannot read is dropped. So no number reaches the label that the tested code did not parse,
+and places keep the names the score understands. The example phrases in the instructions are tested:
+each one is read by the parsers.
+
+### Only blanks are filled
+
+What the heuristics found is never replaced. `fromAi` lists the questions that were really filled:
+"salary", "remote", "locations". An empty list means the model was asked and nothing could be used,
+and the button does not come back. No list means never asked.
+
+### Marked wherever the value is shown
+
+"(IA)" goes before the value on the label, in the popup and on the board. It goes before and not
+after, because a long value is cut at the end of its column. The CSV has a `from_ai` column and the
+JSON has the field.
+
+### Saved posts
+
+A post saved before asking is saved again with the answer. Saving a post again from its page keeps
+what the AI filled in, because reading the page finds only what the heuristics find.
+
+### Failures are named
+
+Wrong key, rate limit, no connection, or another API error; the button stays and tries again. A
+refusal, an answer cut short or an answer of the wrong shape counts as "found nothing".
+
+### Twenty-five seconds, one try
+
+Chrome stops a background worker whose request has waited 30 seconds. The request gives up at 25 and
+is not retried on its own.
+
+### The model is one constant
+
+`claude-opus-5-5` at low effort, the SDK's documented default choice. A smaller model would cost
+less per click. At list prices in November 2026 a click is roughly one or two US cents (an estimate
+from the size of a post, not a measurement).
+
+### New dependency: `@anthropic-ai/sdk`
+
+The official client. It brings typed errors, a time limit, the structured answer checked against the
+Zod schema, and it keeps up with the API (it already sends a newer version header and a different
+key header than the ones in older examples). The price is size: the background script went from 188
+kB to 608 kB. The script that runs inside pages does not include it (256 kB, 3 kB more than before),
+and a test checks that. The alternative is about forty lines of hand-written `fetch`.
+
+### The API's "fallback on refusal" is not used
+
+It reruns a refused request on another model. A refused job post is treated as "found nothing"
+instead, and the option could not be tried without a key.
+
+### Not verified
+
+No real answer has been seen: there was no key to test with. The request is built as the SDK
+documents and is exercised against a stand-in API in the tests; the real API has only been seen
+rejecting a made-up key. How good the model's phrases are on real posts is not measured.
+
+### Known limits
+
+For a post that is not saved, a reload forgets the answer, and asking again costs again. After a
+reload the label of a saved post shows what the heuristics find while the board keeps the AI's
+answer. The popup shows the marks but has no button of its own. The key is stored as plain text in
+the extension's own storage, like everything an extension stores.

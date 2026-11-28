@@ -9,9 +9,12 @@ full, and posts can be saved to a local board with columns, notes, filters and C
 profile filled in (stack, country, minimum salary, remote only), each label also shows a score from 0
 to 100 and the reasons for it. Wellfound, LinkedIn and the store releases are not built yet.
 
-Everything stays in the browser. The extension makes no network requests and asks for no permissions
-beyond reading pages on `news.ycombinator.com/item`, `job-boards.greenhouse.io`, `jobs.lever.co` and
-`jobs.ashbyhq.com`.
+Everything stays in the browser, and the extension asks for no permissions beyond reading pages on
+`news.ycombinator.com/item`, `job-boards.greenhouse.io`, `jobs.lever.co` and `jobs.ashbyhq.com`. It
+makes no network requests, with one exception that is off by default: if you switch on the optional AI
+and give it your own Claude API key, pressing "Completar con IA" on a post sends the text of that one
+post to the Claude API to find a salary, work mode or location the built-in rules missed. Values
+filled in that way are marked "(IA)".
 
 ## Development
 

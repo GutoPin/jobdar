@@ -5,7 +5,9 @@ import type { JobPost, Profile } from "../../src/lib/model";
 import {
   allJobs,
   db,
+  getAi,
   getProfile,
+  saveAi,
   savedIds,
   saveJob,
   saveProfile,
@@ -37,6 +39,7 @@ const me: Profile = {
 beforeEach(async () => {
   await db.jobs.clear();
   await db.profile.clear();
+  await db.settings.clear();
 });
 
 describe("saveJob", () => {
@@ -74,6 +77,43 @@ describe("saveJob", () => {
     await saveJob(post({ timezone: "EST" }), "2026-11-01T10:00:00.000Z");
     await saveJob(post(), "2026-11-02T10:00:00.000Z");
     expect(Object.keys((await allJobs())[0] ?? {})).not.toContain("timezone");
+  });
+});
+
+describe("saveJob and what the AI filled in", () => {
+  const salary = {
+    min: 120000,
+    currency: "USD",
+    period: "year",
+    raw: "from $120,000 USD per year",
+  } as const;
+
+  it("writes the filled fields over a post that was already saved", async () => {
+    await saveJob(post(), "2026-11-02T10:00:00.000Z");
+    await setStatus("a", "applied", "2026-11-03T10:00:00.000Z");
+    await saveJob(
+      post({ salary, fromAi: ["salary"] }),
+      "2026-11-04T10:00:00.000Z",
+    );
+    const [job] = await allJobs();
+    expect(job?.salary).toEqual(salary);
+    expect(job?.fromAi).toEqual(["salary"]);
+    expect(job?.status).toBe("applied");
+  });
+
+  it("keeps them when the page is read and saved again without asking", async () => {
+    await saveJob(
+      post({ salary, fromAi: ["salary"] }),
+      "2026-11-02T10:00:00.000Z",
+    );
+    await saveJob(
+      post({ capturedAt: "2026-11-09T10:00:00.000Z" }),
+      "2026-11-09T10:00:00.000Z",
+    );
+    const [job] = await allJobs();
+    expect(job?.salary).toEqual(salary);
+    expect(job?.fromAi).toEqual(["salary"]);
+    expect(job?.capturedAt).toBe("2026-11-09T10:00:00.000Z");
   });
 });
 
@@ -138,6 +178,39 @@ describe("the profile", () => {
   });
 });
 
+describe("the AI settings", () => {
+  it("are not there until they are saved", async () => {
+    expect(await getAi()).toBeUndefined();
+  });
+
+  it("come back as they were saved", async () => {
+    await saveAi({ enabled: true, apiKey: "sk-ant-test" });
+    await saveAi({ enabled: false, apiKey: "sk-ant-test" });
+    expect(await getAi()).toEqual({ enabled: false, apiKey: "sk-ant-test" });
+    expect(await db.settings.count()).toBe(1);
+  });
+});
+
+describe("a database from before the AI settings existed", () => {
+  it("keeps its posts and its profile", async () => {
+    db.close();
+    await Dexie.delete("jobdar");
+    const old = new Dexie("jobdar");
+    old.version(1).stores({ jobs: "id" });
+    old.version(2).stores({ profile: "" });
+    const saved = { ...post(), status: "offer", updatedAt: "2026-11-02" };
+    await old.table("jobs").put(saved);
+    await old.table("profile").put(me, "me");
+    old.close();
+
+    await db.open();
+    expect(db.verno).toBe(3);
+    expect(await allJobs()).toEqual([saved]);
+    expect(await getProfile()).toEqual(me);
+    expect(await getAi()).toBeUndefined();
+  });
+});
+
 describe("a database from before the profile existed", () => {
   it("keeps its saved posts and gains room for a profile", async () => {
     // what a browser that installed the first version has on disk
@@ -155,7 +228,7 @@ describe("a database from before the profile existed", () => {
     old.close();
 
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3);
     expect(await allJobs()).toEqual([saved]);
     expect(await getProfile()).toBeUndefined();
     await saveProfile(me);

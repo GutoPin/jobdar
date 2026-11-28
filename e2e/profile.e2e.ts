@@ -19,9 +19,10 @@ test("a saved profile puts a score and its reasons on every label", async ({
 
   const profile = await context.newPage();
   await profile.goto(`${extension}/options.html`);
+  const form = profile.getByRole("form", { name: "Tu perfil" });
   // nothing can be saved without a country
   await profile.getByRole("button", { name: "Guardar perfil" }).click();
-  await expect(profile.getByRole("status")).toBeEmpty();
+  await expect(form.getByRole("status")).toBeEmpty();
 
   await profile
     .getByLabel("Tu stack")
@@ -38,7 +39,7 @@ test("a saved profile puts a score and its reasons on every label", async ({
   await profile.getByLabel("Solo me interesa el trabajo remoto").check();
   await profile.getByLabel("Monto").fill("60000");
   await profile.getByRole("button", { name: "Guardar perfil" }).click();
-  await expect(profile.getByRole("status")).toHaveText(/Perfil guardado/);
+  await expect(form.getByRole("status")).toHaveText(/Perfil guardado/);
 
   // it is still there after closing the page
   await profile.reload();

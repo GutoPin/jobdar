@@ -33,8 +33,8 @@ const rows = (csv: string) => csv.trimEnd().split("\r\n");
 describe("toCsv", () => {
   it("writes a header and one line per job", () => {
     expect(rows(toCsv([job()]))).toEqual([
-      "company,title,status,remote,locations,timezone,accepts_latam,visa,salary_min,salary_max,currency,period,salary_text,stack,notes,url,source,captured_at,updated_at",
-      'Acme,Engineer,applied,remote,"US, Canada",EST,false,false,120000,150000,USD,year,$120k–$150k,"Go, Rust",Sent CV,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z',
+      "company,title,status,remote,locations,timezone,accepts_latam,visa,salary_min,salary_max,currency,period,salary_text,stack,from_ai,notes,url,source,captured_at,updated_at",
+      'Acme,Engineer,applied,remote,"US, Canada",EST,false,false,120000,150000,USD,year,$120k–$150k,"Go, Rust",,Sent CV,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z',
     ]);
   });
 
@@ -51,7 +51,7 @@ describe("toCsv", () => {
       acceptsLatam: "unknown",
     });
     expect(rows(toCsv([bare]))[1]).toBe(
-      ",,applied,remote,,,unknown,,,,,,,,,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z",
+      ",,applied,remote,,,unknown,,,,,,,,,,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z",
     );
   });
 
@@ -71,6 +71,16 @@ describe("toCsv", () => {
       const cell = rows(toCsv([job({ company, notes: undefined })]))[1] ?? "";
       expect(cell.startsWith(`"'${start}`), JSON.stringify(start)).toBe(true);
     }
+  });
+
+  it("says which fields the AI filled in", () => {
+    const [header = "", line = ""] = toCsv([
+      job({ fromAi: ["salary", "locations"] }),
+    ]).split("\r\n");
+    expect(header.split(",")).toContain("from_ai");
+    expect(line).toContain('"salary, locations"');
+    // nothing for a post the AI never touched
+    expect(toCsv([job()]).split("\r\n")[1]).not.toContain("salary,");
   });
 
   it("gives only the header when there is nothing saved", () => {

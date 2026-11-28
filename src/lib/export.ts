@@ -18,6 +18,7 @@ const COLUMNS: [
   ["period", (job) => job.salary?.period],
   ["salary_text", (job) => job.salary?.raw],
   ["stack", (job) => job.stack.join(", ")],
+  ["from_ai", (job) => job.fromAi?.join(", ")],
   ["notes", (job) => job.notes],
   ["url", (job) => job.url],
   ["source", (job) => job.source],

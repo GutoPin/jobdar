@@ -73,6 +73,11 @@
   font-size: inherit;
 }
 
+.strip .by-ai {
+  margin: 0 5px 0 0;
+  font-weight: 400;
+}
+
 .jobdar [data-tone="open"] {
   color: #0b7a6e;
 }
@@ -81,7 +86,16 @@
   color: #a8321f;
 }
 
-.strip .save {
+/* the buttons, kept together as the last column */
+.strip .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  justify-content: flex-end;
+}
+
+.strip button {
   padding: 0 8px;
   border: 1px solid #14304a;
   border-radius: 3px;
@@ -92,14 +106,30 @@
   cursor: pointer;
 }
 
-.strip .save:hover {
+.strip button:focus-visible {
+  outline: 2px solid #0b7a6e;
+  outline-offset: 2px;
+}
+
+.strip button:hover {
   background: #14304a;
   color: #fff;
 }
 
-.strip .save:focus-visible {
-  outline: 2px solid #0b7a6e;
-  outline-offset: 2px;
+/* asking the AI is the lesser of the two: dashed, so Guardar stays the main one */
+.strip .ai {
+  border-style: dashed;
+  font-weight: 400;
+}
+
+.strip .ai:disabled {
+  background: none;
+  color: #5b6b79;
+  cursor: progress;
+}
+
+.strip .asked {
+  color: #5b6b79;
 }
 
 .strip .save[aria-pressed="true"] {

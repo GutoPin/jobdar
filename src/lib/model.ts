@@ -26,6 +26,11 @@ export interface JobPost {
   acceptsLatam?: boolean | "unknown";
   /** ISO date */
   capturedAt: string;
+  /**
+   * Which fields the AI filled in: "salary", "remote", "locations". Missing
+   * when the AI was never asked about this post; empty when it found nothing.
+   */
+  fromAi?: string[];
 }
 
 export type Status = "saved" | "applied" | "interview" | "offer" | "rejected";

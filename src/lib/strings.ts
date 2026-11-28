@@ -86,6 +86,33 @@ export const t = {
     loadFailed: "No se pudo leer el perfil. Recarga la página.",
   },
 
+  ai: {
+    tag: "(IA)",
+    mark: "Completado con IA",
+    fill: "Completar con IA",
+    busy: "Consultando…",
+    nothing: "La IA no encontró más datos",
+    failed: {
+      off: "La IA está desactivada",
+      auth: "La API key no es válida. Reintentar",
+      rate: "Límite de la API alcanzado. Reintentar",
+      network: "No se pudo conectar con la API. Reintentar",
+      api: "La API devolvió un error. Reintentar",
+    },
+    title: "IA opcional",
+    intro:
+      "Desactivada por defecto. Si la activas, las ofertas a las que les falta el salario, la modalidad o la ubicación muestran un botón «Completar con IA».",
+    sends:
+      "Al pulsarlo, el texto de esa oferta se envía a la API de Claude (Anthropic) con tu clave. No se envían tu perfil, tus ofertas guardadas ni ninguna otra página. Anthropic cobra cada consulta a tu cuenta.",
+    enable: "Usar IA para completar lo que falte",
+    key: "API key de Anthropic",
+    keyHint:
+      "Se guarda solo en este navegador y no se incluye en las exportaciones.",
+    save: "Guardar ajustes de IA",
+    saved: "Ajustes guardados. Recarga las ofertas abiertas.",
+    saveFailed: "No se pudieron guardar los ajustes. Inténtalo de nuevo.",
+  },
+
   save: "Guardar",
   saved: "Guardada",
   saveFailed: "No se guardó. Reintentar",

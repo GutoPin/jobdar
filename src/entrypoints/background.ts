@@ -1,8 +1,9 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
+import { fillJob } from "../lib/claude";
 import type { StoreRequest } from "../lib/messages";
 import { StoreRequestSchema } from "../lib/schema";
-import { getProfile, savedIds, saveJob } from "../storage/db";
+import { getAi, getProfile, savedIds, saveJob } from "../storage/db";
 
 async function answer(request: StoreRequest) {
   switch (request.type) {
@@ -14,6 +15,13 @@ async function answer(request: StoreRequest) {
     case "jobdar/profile":
       // null and not undefined: a message cannot carry undefined
       return { profile: (await getProfile()) ?? null };
+    case "jobdar/ai": {
+      // yes or no: the key itself never leaves the background
+      const ai = await getAi();
+      return { enabled: Boolean(ai?.enabled && ai.apiKey) };
+    }
+    case "jobdar/fill":
+      return fillJob(await getAi(), request.job, request.text);
   }
 }
 

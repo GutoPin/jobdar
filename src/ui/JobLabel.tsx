@@ -3,6 +3,16 @@ import type { JobPost } from "../lib/model";
 import { t } from "../lib/strings";
 import { labelParts, type MatchParts } from "./label";
 
+/**
+ * Goes before a value the AI filled in, so it is not taken for the post's own
+ * words. Before and not after: a long value is cut at the end of its column.
+ */
+const ai = (
+  <small className="by-ai" title={t.ai.mark}>
+    {t.ai.tag}
+  </small>
+);
+
 /** One line with what matters in a post. Styled by `label.css`. */
 export function JobLabel({
   job,
@@ -34,16 +44,21 @@ export function JobLabel({
             {match.score}
           </span>
         )}
-        <span className="mode">{parts.mode}</span>
+        <span className="mode">
+          {parts.ai.mode && ai}
+          {parts.mode}
+        </span>
         <span
           className="where"
           data-tone={parts.whereTone}
           title={[parts.where, parts.timezone].filter(Boolean).join(" · ")}
         >
+          {parts.ai.where && ai}
           {parts.where}
           {parts.timezone && <small>{parts.timezone}</small>}
         </span>
         <span className="salary" title={parts.salary}>
+          {parts.ai.salary && ai}
           {parts.salary}
         </span>
         <span className="visa" data-tone={parts.visaTone}>
@@ -53,7 +68,7 @@ export function JobLabel({
           {parts.stack}
           {parts.more > 0 && <small>+{parts.more}</small>}
         </span>
-        {children}
+        {children && <div className="actions">{children}</div>}
       </div>
       {match && (
         <p className="reasons">

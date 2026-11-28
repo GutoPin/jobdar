@@ -38,6 +38,14 @@ describe("JobPostSchema", () => {
     expect(JobPostSchema.parse(bare)).toEqual(bare);
   });
 
+  it("accepts the list of fields the AI filled in", () => {
+    const filled = { ...job, fromAi: ["salary"] };
+    expect(JobPostSchema.parse(filled)).toEqual(filled);
+    expect(JobPostSchema.safeParse({ ...job, fromAi: "salary" }).success).toBe(
+      false,
+    );
+  });
+
   it("rejects a link that is not http or https", () => {
     for (const url of [
       "javascript:alert(1)",
@@ -81,6 +89,24 @@ describe("StoreRequestSchema", () => {
       StoreRequestSchema.safeParse({ type: "jobdar/saved", ids: ["a"] })
         .success,
     ).toBe(true);
+  });
+
+  it("accepts the two requests about the AI", () => {
+    for (const request of [
+      { type: "jobdar/ai" },
+      { type: "jobdar/fill", job, text: "Acme | Engineer" },
+    ]) {
+      expect(StoreRequestSchema.parse(request)).toEqual(request);
+    }
+  });
+
+  it("refuses to send a text no job post is as long as", () => {
+    // the text comes from a web page, and every character of it is paid for
+    const request = { type: "jobdar/fill", job, text: "x".repeat(60_001) };
+    expect(StoreRequestSchema.safeParse(request).success).toBe(false);
+    expect(StoreRequestSchema.safeParse({ ...request, text: "" }).success).toBe(
+      false,
+    );
   });
 
   it("rejects anything else", () => {
