@@ -1,11 +1,14 @@
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { JobPost } from "../../src/lib/model";
+import type { JobPost, Profile } from "../../src/lib/model";
 import {
   allJobs,
   db,
+  getProfile,
   savedIds,
   saveJob,
+  saveProfile,
   setNotes,
   setStatus,
 } from "../../src/storage/db";
@@ -23,7 +26,18 @@ const post = (over: Partial<JobPost> = {}): JobPost => ({
   ...over,
 });
 
-beforeEach(() => db.jobs.clear());
+const me: Profile = {
+  stack: ["TypeScript", "React"],
+  minSalary: { min: 60000, currency: "USD", period: "year", raw: "60000 USD" },
+  country: "Argentina",
+  timezone: "America/Argentina/Buenos_Aires",
+  remoteOnly: true,
+};
+
+beforeEach(async () => {
+  await db.jobs.clear();
+  await db.profile.clear();
+});
 
 describe("saveJob", () => {
   it("stores a new post as saved", async () => {
@@ -103,5 +117,48 @@ describe("setStatus and setNotes", () => {
     await setStatus("missing", "applied", "2026-11-02T10:00:00.000Z");
     await setNotes("missing", "x", "2026-11-02T10:00:00.000Z");
     expect(await allJobs()).toEqual([]);
+  });
+});
+
+describe("the profile", () => {
+  it("is not there until it is saved", async () => {
+    expect(await getProfile()).toBeUndefined();
+  });
+
+  it("comes back as it was saved, and there is only ever one", async () => {
+    await saveProfile(me);
+    expect(await getProfile()).toEqual(me);
+    await saveProfile({ ...me, country: "Peru", remoteOnly: false });
+    expect(await getProfile()).toEqual({
+      ...me,
+      country: "Peru",
+      remoteOnly: false,
+    });
+    expect(await db.profile.count()).toBe(1);
+  });
+});
+
+describe("a database from before the profile existed", () => {
+  it("keeps its saved posts and gains room for a profile", async () => {
+    // what a browser that installed the first version has on disk
+    db.close();
+    await Dexie.delete("jobdar");
+    const old = new Dexie("jobdar");
+    old.version(1).stores({ jobs: "id" });
+    const saved = {
+      ...post(),
+      status: "interview",
+      notes: "Call on Friday",
+      updatedAt: "2026-11-02T10:00:00.000Z",
+    };
+    await old.table("jobs").put(saved);
+    old.close();
+
+    await db.open();
+    expect(db.verno).toBe(2);
+    expect(await allJobs()).toEqual([saved]);
+    expect(await getProfile()).toBeUndefined();
+    await saveProfile(me);
+    expect(await getProfile()).toEqual(me);
   });
 });

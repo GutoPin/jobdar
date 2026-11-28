@@ -1,38 +1,5 @@
-import type { BrowserContext, Page } from "@playwright/test";
-import type { browser } from "wxt/browser";
-import { expect, HIRING, test } from "./extension";
-
-// the extension API, as the worker and the extension's pages see it
-declare const chrome: typeof browser;
-
-/**
- * Opens the popup as a tab. A test cannot reach the popup the toolbar opens,
- * and a tab would see itself as the active one, so that one answer is replaced:
- * the "active tab" is the thread. Everything after it is the real thing.
- */
-async function openPopupOver(
-  thread: Page,
-  context: BrowserContext,
-  extension: string,
-) {
-  await thread.bringToFront();
-  const worker = context.serviceWorkers()[0];
-  if (!worker) throw new Error("the extension's service worker is not running");
-  const tabId = await worker.evaluate(async () => {
-    const [tab] = await chrome.tabs.query({
-      active: true,
-      currentWindow: true,
-    });
-    return tab?.id;
-  });
-  const popup = await context.newPage();
-  await popup.addInitScript((id) => {
-    // @ts-expect-error a tab with nothing but its id is all the popup reads
-    chrome.tabs.query = async () => [{ id }];
-  }, tabId);
-  await popup.goto(`${extension}/popup.html`);
-  return popup;
-}
+import type { Page } from "@playwright/test";
+import { expect, HIRING, openPopupOver, test } from "./extension";
 
 const row = (popup: Page, name: string) =>
   popup.locator("dt", { hasText: name }).locator("+ dd");

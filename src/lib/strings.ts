@@ -34,10 +34,63 @@ export const t = {
     hour: "por hora",
   } satisfies Record<Salary["period"], string>,
 
+  score: "Compatibilidad",
+  scoreOf: (score: number) => `${score} de 100`,
+  reason: {
+    stack: (matched: number, of: number) => `${matched}/${of} de tu stack`,
+    stackHint: (matched: number, of: number) =>
+      `La oferta nombra ${of} tecnologías; ${matched} están en tu perfil.`,
+    noStack: "no nombra tecnologías",
+    remote: {
+      remote: "remoto",
+      hybrid: "híbrido",
+      onsite: "presencial",
+      unknown: "no dice si es remoto",
+    } satisfies Record<Remote, string>,
+    accepts: (place: string) => `acepta ${place}`,
+    rejects: (place: string) => `no acepta ${place}`,
+    latam: "LATAM",
+    noPlace: "no dice desde dónde contratan",
+    pays: "paga tu mínimo",
+    paysLess: "paga menos de tu mínimo",
+    otherSalary: "salario en otra moneda o sin tope",
+    noSalary: "no dice salario",
+  },
+  noProfile: "Completa tu perfil para ver qué tan bien encaja cada oferta",
+  editProfile: "Editar mi perfil",
+
+  profile: {
+    title: "Tu perfil",
+    intro:
+      "Jobdar compara cada oferta con estos datos y le pone una puntuación de 0 a 100. Se guardan solo en este navegador.",
+    stack: "Tu stack",
+    stackHint:
+      "Tecnologías separadas por comas. Por ejemplo: TypeScript, React, Postgres.",
+    known: (names: string) => `Reconocidas: ${names}`,
+    unknown: (names: string) =>
+      `No están en el diccionario y no se guardan: ${names}`,
+    country: "País desde el que trabajas",
+    chooseCountry: "Elige un país",
+    remoteOnly: "Solo me interesa el trabajo remoto",
+    timezone: "Zona horaria",
+    timezoneHint: "Se guarda con tu perfil. La puntuación todavía no la usa.",
+    salary: "Salario mínimo (opcional)",
+    salaryHint: "Solo se compara con ofertas que pagan en la misma moneda.",
+    amount: "Monto",
+    currency: "Moneda",
+    period: "Período",
+    save: "Guardar perfil",
+    saved:
+      "Perfil guardado. Recarga las ofertas abiertas para ver su puntuación.",
+    failed: "No se pudo guardar el perfil. Inténtalo de nuevo.",
+    loadFailed: "No se pudo leer el perfil. Recarga la página.",
+  },
+
   save: "Guardar",
   saved: "Guardada",
   saveFailed: "No se guardó. Reintentar",
   openBoard: "Abrir el tablero",
+  openProfile: "Perfil",
 
   board: "Ofertas guardadas",
   status: {

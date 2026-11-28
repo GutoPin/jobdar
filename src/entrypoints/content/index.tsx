@@ -9,8 +9,11 @@ import type { FoundPost } from "../../adapters/types";
 import { extractJob } from "../../extract";
 import type { SelectedRequest } from "../../lib/messages";
 import type { JobPost } from "../../lib/model";
+import { scoreJob } from "../../match/score";
 import { JobLabel } from "../../ui/JobLabel";
+import { matchParts } from "../../ui/label";
 import css from "../../ui/label.css?inline";
+import { useProfile } from "../../ui/profile";
 import { SaveButton, useSaved } from "../../ui/SaveButton";
 
 /** How long a page that draws itself gets before the generic reader steps in. */
@@ -30,9 +33,17 @@ interface Labelled {
 
 function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
   const [saved, save] = useSaved(ids);
+  const profile = useProfile();
   return labelled.map(({ job, mount }) =>
     createPortal(
-      <JobLabel job={job}>
+      <JobLabel
+        job={job}
+        match={
+          profile
+            ? matchParts(scoreJob(job, profile), profile.country)
+            : undefined
+        }
+      >
         <SaveButton saved={saved.has(job.id)} onSave={() => save(job)} />
       </JobLabel>,
       mount,

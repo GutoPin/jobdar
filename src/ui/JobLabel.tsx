@@ -1,14 +1,17 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { JobPost } from "../lib/model";
 import { t } from "../lib/strings";
-import { labelParts } from "./label";
+import { labelParts, type MatchParts } from "./label";
 
 /** One line with what matters in a post. Styled by `label.css`. */
 export function JobLabel({
   job,
+  match,
   children,
 }: {
   job: JobPost;
+  /** how the post fits the user's profile, when there is a profile */
+  match?: MatchParts | undefined;
   /** buttons that go at the end of the line */
   children?: ReactNode;
 }) {
@@ -16,7 +19,21 @@ export function JobLabel({
   return (
     <div className="jobdar">
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and legend */}
-      <div className="strip" role="group" aria-label={t.labelName}>
+      <div
+        className="strip"
+        role="group"
+        aria-label={t.labelName}
+        data-scored={match ? "" : undefined}
+      >
+        {match && (
+          <span
+            className="score"
+            data-tone={match.tone}
+            title={`${t.score}: ${t.scoreOf(match.score)}`}
+          >
+            {match.score}
+          </span>
+        )}
         <span className="mode">{parts.mode}</span>
         <span
           className="where"
@@ -38,6 +55,18 @@ export function JobLabel({
         </span>
         {children}
       </div>
+      {match && (
+        <p className="reasons">
+          {match.reasons.map(({ text, tone, hint }, index) => (
+            <Fragment key={text}>
+              {index > 0 && " · "}
+              <span data-tone={tone} title={hint}>
+                {text}
+              </span>
+            </Fragment>
+          ))}
+        </p>
+      )}
     </div>
   );
 }

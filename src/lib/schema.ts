@@ -30,7 +30,17 @@ export const JobPostSchema = z.object({
   capturedAt: z.string(),
 });
 
+/** What the profile form may save: checked before it reaches the database. */
+export const ProfileSchema = z.object({
+  stack: z.array(z.string()),
+  minSalary: SalarySchema.optional(),
+  country: z.string().min(1),
+  timezone: z.string().min(1),
+  remoteOnly: z.boolean(),
+});
+
 export const StoreRequestSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("jobdar/save"), job: JobPostSchema }),
   z.object({ type: z.literal("jobdar/saved"), ids: z.array(z.string()) }),
+  z.object({ type: z.literal("jobdar/profile") }),
 ]);

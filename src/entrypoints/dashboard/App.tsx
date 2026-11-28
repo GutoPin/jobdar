@@ -1,5 +1,6 @@
 import { liveQuery } from "dexie";
 import { type DragEvent, useEffect, useId, useState } from "react";
+import { browser } from "wxt/browser";
 import {
   type Filters,
   filterJobs,
@@ -200,6 +201,12 @@ export function App() {
           />
           {t.withSalary}
         </label>
+        <a
+          className="pb-1.5 underline underline-offset-2"
+          href={browser.runtime.getURL("/options.html")}
+        >
+          {t.openProfile}
+        </a>
         <button
           className={`${field} font-semibold`}
           type="button"

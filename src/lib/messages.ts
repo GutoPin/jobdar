@@ -11,4 +11,5 @@ export interface SelectedRequest {
  */
 export type StoreRequest =
   | { type: "jobdar/save"; job: JobPost }
-  | { type: "jobdar/saved"; ids: string[] };
+  | { type: "jobdar/saved"; ids: string[] }
+  | { type: "jobdar/profile" };

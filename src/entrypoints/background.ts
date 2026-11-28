@@ -2,14 +2,19 @@ import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import type { StoreRequest } from "../lib/messages";
 import { StoreRequestSchema } from "../lib/schema";
-import { savedIds, saveJob } from "../storage/db";
+import { getProfile, savedIds, saveJob } from "../storage/db";
 
 async function answer(request: StoreRequest) {
-  if (request.type === "jobdar/save") {
-    await saveJob(request.job, new Date().toISOString());
-    return { ok: true };
+  switch (request.type) {
+    case "jobdar/save":
+      await saveJob(request.job, new Date().toISOString());
+      return { ok: true };
+    case "jobdar/saved":
+      return { ids: await savedIds(request.ids) };
+    case "jobdar/profile":
+      // null and not undefined: a message cannot carry undefined
+      return { profile: (await getProfile()) ?? null };
   }
-  return { ids: await savedIds(request.ids) };
 }
 
 export default defineBackground(() => {

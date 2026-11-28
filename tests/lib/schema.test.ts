@@ -2,8 +2,12 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import { extractJob } from "../../src/extract";
 import type { StoreRequest } from "../../src/lib/messages";
-import type { JobPost } from "../../src/lib/model";
-import { JobPostSchema, StoreRequestSchema } from "../../src/lib/schema";
+import type { JobPost, Profile } from "../../src/lib/model";
+import {
+  JobPostSchema,
+  ProfileSchema,
+  StoreRequestSchema,
+} from "../../src/lib/schema";
 
 const job = extractJob(
   "Acme | Engineer | REMOTE (LATAM) | $120k–$150k | VISA\n\nTypeScript and Go.",
@@ -66,7 +70,10 @@ describe("StoreRequestSchema", () => {
     >().toEqualTypeOf<StoreRequest>();
   });
 
-  it("accepts the two requests the background answers", () => {
+  it("accepts the requests the background answers", () => {
+    expect(
+      StoreRequestSchema.safeParse({ type: "jobdar/profile" }).success,
+    ).toBe(true);
     expect(
       StoreRequestSchema.safeParse({ type: "jobdar/save", job }).success,
     ).toBe(true);
@@ -87,5 +94,42 @@ describe("StoreRequestSchema", () => {
     ]) {
       expect(StoreRequestSchema.safeParse(message).success).toBe(false);
     }
+  });
+});
+
+describe("ProfileSchema", () => {
+  const profile = {
+    stack: ["TypeScript"],
+    minSalary: {
+      min: 60000,
+      currency: "USD",
+      period: "year",
+      raw: "60000 USD",
+    },
+    country: "Argentina",
+    timezone: "America/Lima",
+    remoteOnly: true,
+  };
+
+  it("has exactly the shape of the Profile type", () => {
+    expectTypeOf<z.infer<typeof ProfileSchema>>().toEqualTypeOf<Profile>();
+  });
+
+  it("accepts a profile with and without a minimum salary", () => {
+    expect(ProfileSchema.parse(profile)).toEqual(profile);
+    const { minSalary: _, ...without } = profile;
+    expect(ProfileSchema.parse(without)).toEqual(without);
+  });
+
+  it("rejects a profile with no country, and a salary that is not an amount", () => {
+    expect(ProfileSchema.safeParse({ ...profile, country: "" }).success).toBe(
+      false,
+    );
+    expect(
+      ProfileSchema.safeParse({
+        ...profile,
+        minSalary: { ...profile.minSalary, min: Number.NaN },
+      }).success,
+    ).toBe(false);
   });
 });

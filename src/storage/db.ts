@@ -1,8 +1,9 @@
-import Dexie, { type EntityTable } from "dexie";
-import type { JobPost, Status, TrackedJob } from "../lib/model";
+import Dexie, { type EntityTable, type Table } from "dexie";
+import type { JobPost, Profile, Status, TrackedJob } from "../lib/model";
 
 export const db = new Dexie("jobdar") as Dexie & {
   jobs: EntityTable<TrackedJob, "id">;
+  profile: Table<Profile, string>;
 };
 
 // Schema changes go in a new db.version(2).stores(...).upgrade(...) below this
@@ -10,6 +11,22 @@ export const db = new Dexie("jobdar") as Dexie & {
 // be brought forward. Only `id` is indexed: the board holds hundreds of posts
 // at most and filters them in memory.
 db.version(1).stores({ jobs: "id" });
+// Version 2 adds a table and changes nothing in `jobs`, so there is no
+// upgrade function: Dexie creates the new table and leaves the saved posts
+// alone. The profile is one row under a fixed key; "" means the key is given
+// when saving instead of being a field, so the row is the Profile as it is.
+db.version(2).stores({ profile: "" });
+
+const ME = "me";
+
+/** The user's profile, if they have filled it in. */
+export function getProfile(): Promise<Profile | undefined> {
+  return db.profile.get(ME);
+}
+
+export async function saveProfile(profile: Profile): Promise<void> {
+  await db.profile.put(profile, ME);
+}
 
 /**
  * Saves a post. Saving one that is already there refreshes what was read from

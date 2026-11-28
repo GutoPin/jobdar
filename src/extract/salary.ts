@@ -17,6 +17,8 @@ const SYMBOLS: Record<string, string> = {
 
 const CODE =
   "USD|EUR|GBP|CAD|AUD|NZD|CHF|SEK|NOK|DKK|PLN|BRL|MXN|ARS|COP|CLP|PEN|INR|SGD|JPY|ILS";
+/** The currency codes a salary can be read in, for the profile form. */
+export const CURRENCIES = CODE.split("|");
 const SYMBOL = String.raw`(?:US|CA|C|AU|A|NZ|S|R)?\$|€|£|₹`;
 // 120,000 and 120.000 are thousands, with or without cents; 1.5 is a decimal
 const NUMBER = String.raw`\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?(?!\d)|\d+(?:\.\d+)?`;

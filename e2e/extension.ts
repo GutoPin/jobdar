@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { type BrowserContext, test as base, chromium } from "@playwright/test";
+import {
+  type BrowserContext,
+  test as base,
+  chromium,
+  type Page,
+} from "@playwright/test";
+import type { browser } from "wxt/browser";
 
 const built = path.resolve(".output/chrome-mv3");
 const read = (file: string) => readFileSync(`tests/fixtures/${file}`, "utf8");
@@ -116,5 +122,37 @@ export const test = base.extend<{
     await use(`chrome-extension://${new URL(worker.url()).host}`);
   },
 });
+
+// the extension API, as the worker and the extension's pages see it
+declare const chrome: typeof browser;
+
+/**
+ * Opens the popup as a tab. A test cannot reach the popup the toolbar opens,
+ * and a tab would see itself as the active one, so that one answer is replaced:
+ * the "active tab" is the thread. Everything after it is the real thing.
+ */
+export async function openPopupOver(
+  thread: Page,
+  context: BrowserContext,
+  extension: string,
+) {
+  await thread.bringToFront();
+  const worker = context.serviceWorkers()[0];
+  if (!worker) throw new Error("the extension's service worker is not running");
+  const tabId = await worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    return tab?.id;
+  });
+  const popup = await context.newPage();
+  await popup.addInitScript((id) => {
+    // @ts-expect-error a tab with nothing but its id is all the popup reads
+    chrome.tabs.query = async () => [{ id }];
+  }, tabId);
+  await popup.goto(`${extension}/popup.html`);
+  return popup;
+}
 
 export { expect } from "@playwright/test";

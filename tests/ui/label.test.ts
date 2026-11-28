@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { JobPost } from "../../src/lib/model";
 import { t } from "../../src/lib/strings";
-import { detailRows, labelParts } from "../../src/ui/label";
+import type { Match } from "../../src/match/score";
+import { detailRows, labelParts, matchParts } from "../../src/ui/label";
 
 const job = (over: Partial<JobPost> = {}): JobPost => ({
   id: "1",
@@ -130,5 +131,105 @@ describe("detailRows", () => {
       [t.fields.visa]: t.yes,
       [t.fields.stack]: "Go, Rust",
     });
+  });
+});
+
+describe("matchParts", () => {
+  const match = (over: Partial<Match> = {}): Match => ({
+    score: 80,
+    reasons: [],
+    ...over,
+  });
+  const words = (reasons: Match["reasons"]) =>
+    matchParts(match({ reasons }), "Argentina").reasons;
+
+  it("marks a good score and a ruled-out one, and leaves the middle plain", () => {
+    expect(matchParts(match({ score: 70 }), "Peru").tone).toBe("open");
+    expect(matchParts(match({ score: 69 }), "Peru").tone).toBeUndefined();
+    expect(matchParts(match({ score: 21 }), "Peru").tone).toBeUndefined();
+    expect(matchParts(match({ score: 20 }), "Peru").tone).toBe("closed");
+  });
+
+  it("says how much of the post's stack is in the profile", () => {
+    expect(words([{ about: "stack", matched: 4, of: 6 }])).toEqual([
+      { text: "4/6 de tu stack", tone: "open", hint: t.reason.stackHint(4, 6) },
+    ]);
+    expect(words([{ about: "stack", matched: 1, of: 6 }])[0]?.tone).toBe(
+      undefined,
+    );
+    expect(words([{ about: "stack", matched: 0, of: 6 }])[0]?.tone).toBe(
+      "closed",
+    );
+    expect(words([{ about: "stack", matched: 0, of: 0 }])).toEqual([
+      { text: t.reason.noStack },
+    ]);
+  });
+
+  it("names the work mode", () => {
+    expect(
+      words([
+        { about: "remote", fit: "yes", remote: "remote" },
+        { about: "remote", fit: "no", remote: "hybrid" },
+        { about: "remote", fit: "no", remote: "onsite" },
+        { about: "remote", fit: "unknown", remote: "unknown" },
+      ]),
+    ).toEqual([
+      { text: "remoto", tone: "open" },
+      { text: "híbrido", tone: "closed" },
+      { text: "presencial", tone: "closed" },
+      { text: t.reason.remote.unknown },
+    ]);
+  });
+
+  it("says whether the post hires where the candidate lives", () => {
+    expect(
+      words([
+        { about: "location", fit: "yes", latam: false },
+        { about: "location", fit: "no", latam: true },
+        { about: "location", fit: "no", latam: false },
+        { about: "location", fit: "unknown", latam: false },
+      ]),
+    ).toEqual([
+      { text: "acepta Argentina", tone: "open" },
+      { text: "no acepta LATAM", tone: "closed" },
+      { text: "no acepta Argentina", tone: "closed" },
+      { text: t.reason.noPlace },
+    ]);
+  });
+
+  it("says how the pay compares, or why it cannot tell", () => {
+    expect(
+      words([
+        { about: "salary", fit: "yes", stated: true },
+        { about: "salary", fit: "no", stated: true },
+        { about: "salary", fit: "unknown", stated: true },
+        { about: "salary", fit: "unknown", stated: false },
+      ]),
+    ).toEqual([
+      { text: t.reason.pays, tone: "open" },
+      { text: t.reason.paysLess, tone: "closed" },
+      { text: t.reason.otherSalary },
+      { text: t.reason.noSalary },
+    ]);
+  });
+});
+
+describe("detailRows with a profile", () => {
+  it("starts with the score and its reasons", () => {
+    const parts = matchParts(
+      {
+        score: 20,
+        reasons: [
+          { about: "stack", matched: 2, of: 3 },
+          { about: "location", fit: "no", latam: true },
+        ],
+      },
+      "Argentina",
+    );
+    expect(detailRows(job(), parts)[0]).toEqual([
+      t.score,
+      "20 de 100 · 2/3 de tu stack · no acepta LATAM",
+    ]);
+    expect(detailRows(job(), parts)).toHaveLength(detailRows(job()).length + 1);
   });
 });

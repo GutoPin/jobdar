@@ -19,6 +19,10 @@
   margin: 2px 0 6px;
   padding: 3px 0 3px 8px;
   border-left: 2px solid #14304a;
+}
+
+.strip,
+.reasons {
   color: #14304a;
   font:
     11px / 1.4 system-ui,
@@ -28,6 +32,28 @@
     sans-serif;
   font-variant-numeric: tabular-nums;
   text-align: left;
+}
+
+/* with a profile: the score first, then the same columns */
+.strip[data-scored] {
+  grid-template-columns:
+    1.8em 5.5em minmax(0, 13em) minmax(0, 17em) 4.5em minmax(0, 1fr)
+    auto;
+  margin-bottom: 0;
+}
+
+.strip .score {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* why the score is what it is, under the line it explains */
+.reasons {
+  margin: 0 0 6px;
+  padding: 0 0 3px 8px;
+  border-left: 2px solid #14304a;
+  color: #5b6b79;
 }
 
 .strip > span {
@@ -47,11 +73,11 @@
   font-size: inherit;
 }
 
-.strip [data-tone="open"] {
+.jobdar [data-tone="open"] {
   color: #0b7a6e;
 }
 
-.strip [data-tone="closed"] {
+.jobdar [data-tone="closed"] {
   color: #a8321f;
 }
 
@@ -82,7 +108,8 @@
   color: #0b7a6e;
 }
 
-:host([data-selected]) .strip {
+:host([data-selected]) .strip,
+:host([data-selected]) .reasons {
   padding-left: 6px;
   border-left-width: 4px;
   background: rgb(20 48 74 / 0.07);

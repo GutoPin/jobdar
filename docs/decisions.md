@@ -365,3 +365,85 @@ cannot afford that risk for a summary line.
 
 It shows jobs to a logged-in session only, and its terms restrict copying content. Saving a post would
 copy part of it.
+
+## Phase 5 · Fit with the profile
+
+### Four questions with fixed weights
+
+Stack 40, location 25, remote 20, salary 15. Each question gets all of its weight when the post
+fits, none when it does not, and half when the post does not say. A post silent about pay is not as
+bad as one that pays too little, and not as good as one that pays enough.
+
+### Stack is the share of the post's technologies that are in the profile
+
+"4/6 de tu stack" means the post names six and four of them are in the profile; hovering the text
+says so in full. The other reading, the share of the profile that the post uses, would lower the
+score of anyone with a long profile.
+
+### A question the profile leaves open is not asked
+
+With no minimum salary, no stack, or remote not required, that weight is taken out and the others
+fill the 100.
+
+### A post the candidate cannot take never scores above 20
+
+That is a post that does not hire where they live, or an office or hybrid role when the profile says
+remote only. No amount of matching stack makes up for it. The ceiling is a maximum, not a fixed
+value: a post that is also a poor match scores lower.
+
+### Location is answered from the country
+
+A table gives the regions each of 48 countries belongs to, in the names the extractor uses, so a
+post open to "LATAM" or "Americas" is open to someone in Peru. The answer is "no" only when no place
+in the post matches and the post really did set a limit. A list the post left open ("US and many
+other countries") stays unknown.
+
+### Salaries are compared per year and only in the same currency
+
+A month counts as a twelfth of a year and an hour as one of 2080. There are no exchange rates: they
+would need a network request or go stale. The top of the post's range is what is compared with the
+minimum. "From 50k" below the minimum is unknown, because it says where pay starts and not where it
+stops.
+
+### The time zone is kept but not scored
+
+The profile has one, as the data model says. What a post says about time zones is free text ("EST
+±3h", "overlap with CET mornings") and comparing it with a zone name would be guessing. The form
+says so next to the field.
+
+### The score is worked out when it is shown and never stored
+
+It is not a field of a saved post and is not in the exports. Changing the profile changes every
+score, and the data model stays as it was.
+
+### The profile is a second table, one row
+
+Version 2 of the database adds it; version 1 data is untouched, and a test opens a version 1
+database to prove it. The content script asks the background for the profile by message, the way it
+asks what is saved, so the extension still needs no permission.
+
+### The form lives in the extension's options page
+
+The entry point is `options/`. The browser gives it a standard place (the extension's "Options"
+menu), and the popup and the board link to it. It could move into the board with little work.
+
+### Technologies typed in the profile go through the dictionary
+
+"ts" becomes TypeScript, the same name a post gets, so a match is possible. A word the dictionary
+does not have is shown as such and not saved: it could never match a post. In this field letter case
+does not matter, although in a post "go" in small letters is a verb.
+
+### What a site can see
+
+The label lives in an open shadow root, so the scripts of the page it is on can read its text.
+Before this phase that text was only what the post itself says. Now it also holds the score and its
+reasons, which come from the profile: how much of the stack matches, whether the pay reaches the
+minimum, and the name of the country. Nothing is sent anywhere by the extension, but a site could
+read it. A closed root would hide it and would also hide the label from the end-to-end tests, so the
+root stays open and the privacy text has to say this.
+
+### Known limits
+
+A tab that was already open shows the new score only after a reload. A country outside the table of
+48 cannot be chosen. The weights are a first guess: fifteen fixtures pin the score in the tests, and
+a real job search has not been run against them yet.
