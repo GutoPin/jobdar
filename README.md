@@ -3,7 +3,13 @@
 A browser extension that reads the job post you are looking at and tells you whether it fits: stack,
 salary, remote policy, time zone and whether they hire from your country.
 
-Status: early development. The extension loads and shows an empty popup. Nothing is extracted yet.
+Status: in development. It works on Hacker News "Who is hiring?" threads only: each job post gets a
+one-line label, the popup shows the selected post in full, and posts can be saved to a local board
+with columns, notes, filters and CSV/JSON export. Other sites, the profile score and the store
+releases are not built yet.
+
+Everything stays in the browser. The extension makes no network requests and asks for no permissions
+beyond reading `news.ycombinator.com/item` pages.
 
 ## Development
 
@@ -16,7 +22,8 @@ pnpm dev:firefox
 
 pnpm lint
 pnpm typecheck
-pnpm test
+pnpm test           # unit tests
+pnpm e2e            # builds, then runs the extension in Chromium (first: pnpm exec playwright install chromium)
 pnpm build          # .output/chrome-mv3
 pnpm build:firefox  # .output/firefox-mv3
 ```

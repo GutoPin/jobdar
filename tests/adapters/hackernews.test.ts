@@ -25,6 +25,17 @@ describe("hackernews adapter: which pages", () => {
     expect(hackernews.matches(thread, parse(other))).toBe(false);
   });
 
+  it("rejects the page of a single comment, whatever its text says", () => {
+    // there the replies are the top-level rows, and they are not job posts
+    const comment = parse(
+      "<title>Who is hiring? We are, at Acme | Hacker News</title>" +
+        '<table class="fatitem"><tr class="athing"><td class="default">' +
+        '<span class="onstory">on: Ask HN: Who is hiring?</span>' +
+        '<div class="commtext">Who is hiring? We are, at Acme</div></td></tr></table>',
+    );
+    expect(hackernews.matches(thread, comment)).toBe(false);
+  });
+
   it("rejects other pages of the site and other sites", () => {
     const doc = parse(page);
     expect(

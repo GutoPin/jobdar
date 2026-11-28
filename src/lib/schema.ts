@@ -29,3 +29,8 @@ export const JobPostSchema = z.object({
   acceptsLatam: z.union([z.boolean(), z.literal("unknown")]).optional(),
   capturedAt: z.string(),
 });
+
+export const StoreRequestSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("jobdar/save"), job: JobPostSchema }),
+  z.object({ type: z.literal("jobdar/saved"), ids: z.array(z.string()) }),
+]);

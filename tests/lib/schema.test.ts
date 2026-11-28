@@ -1,8 +1,9 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import { extractJob } from "../../src/extract";
+import type { StoreRequest } from "../../src/lib/messages";
 import type { JobPost } from "../../src/lib/model";
-import { JobPostSchema } from "../../src/lib/schema";
+import { JobPostSchema, StoreRequestSchema } from "../../src/lib/schema";
 
 const job = extractJob(
   "Acme | Engineer | REMOTE (LATAM) | $120k–$150k | VISA\n\nTypeScript and Go.",
@@ -55,5 +56,36 @@ describe("JobPostSchema", () => {
 
   it("drops fields it does not know", () => {
     expect(JobPostSchema.parse({ ...job, extra: "x" })).toEqual(job);
+  });
+});
+
+describe("StoreRequestSchema", () => {
+  it("has exactly the shape of the StoreRequest type", () => {
+    expectTypeOf<
+      z.infer<typeof StoreRequestSchema>
+    >().toEqualTypeOf<StoreRequest>();
+  });
+
+  it("accepts the two requests the background answers", () => {
+    expect(
+      StoreRequestSchema.safeParse({ type: "jobdar/save", job }).success,
+    ).toBe(true);
+    expect(
+      StoreRequestSchema.safeParse({ type: "jobdar/saved", ids: ["a"] })
+        .success,
+    ).toBe(true);
+  });
+
+  it("rejects anything else", () => {
+    for (const message of [
+      { type: "jobdar/selected" },
+      { type: "jobdar/save" },
+      { type: "jobdar/save", job: { ...job, url: "javascript:alert(1)" } },
+      { type: "jobdar/saved", ids: "a" },
+      "jobdar/save",
+      undefined,
+    ]) {
+      expect(StoreRequestSchema.safeParse(message).success).toBe(false);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import type { Remote, Salary } from "./model";
+import type { Remote, Salary, Status } from "./model";
 
 /** Every text the interface shows. */
 export const t = {
@@ -32,5 +32,33 @@ export const t = {
     month: "al mes",
     hour: "por hora",
   } satisfies Record<Salary["period"], string>,
-  openPost: "Abrir la oferta",
+
+  save: "Guardar",
+  saved: "Guardada",
+  saveFailed: "No se guardó. Reintentar",
+  openBoard: "Abrir el tablero",
+
+  board: "Ofertas guardadas",
+  status: {
+    saved: "Guardada",
+    applied: "Postulé",
+    interview: "Entrevista",
+    offer: "Oferta",
+    rejected: "Rechazado",
+  } satisfies Record<Status, string>,
+  search: "Buscar",
+  searchHint: "Empresa, puesto, nota o tecnología",
+  tech: "Tecnología",
+  anyTech: "Cualquiera",
+  mode: "Modalidad",
+  anyMode: "Cualquiera",
+  withSalary: "Solo con salario",
+  exportCsv: "Exportar CSV",
+  exportJson: "Exportar JSON",
+  moveTo: "Estado",
+  notes: "Notas",
+  emptyBoard:
+    "Todavía no hay ofertas guardadas. Abre un hilo «Who is hiring?» de Hacker News y pulsa Guardar en una oferta.",
+  noMatch: "Ninguna oferta guardada coincide con estos filtros.",
+  loadFailed: "No se pudieron leer las ofertas guardadas. Recarga la página.",
 };

@@ -19,18 +19,6 @@ export interface LabelParts {
 
 const SHOWN = 6;
 
-/** A comment with none of these is not a job post and gets no label. */
-export function hasSignal(job: JobPost): boolean {
-  return (
-    job.stack.length > 0 ||
-    job.locations.length > 0 ||
-    job.remote !== "unknown" ||
-    job.salary !== undefined ||
-    job.timezone !== undefined ||
-    job.visa !== undefined
-  );
-}
-
 /** The short texts of the label. Empty string where the post says nothing. */
 export function labelParts(job: JobPost): LabelParts {
   const places = job.locations.join(", ");

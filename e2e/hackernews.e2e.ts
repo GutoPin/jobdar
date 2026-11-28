@@ -4,9 +4,9 @@ test("labels every job post of a Who is hiring thread", async ({ context }) => {
   const page = await context.newPage();
   await page.goto(HIRING);
 
-  // the saved page has 15 job posts, 2 replies, a dead comment and a "."
+  // the saved page has 16 top-level comments, 2 replies and a dead comment
   const labels = page.locator("[data-jobdar] .strip");
-  await expect(labels).toHaveCount(15);
+  await expect(labels).toHaveCount(16);
 
   // each label sits inside the comment it describes
   const first = page.locator("tr.comtr", { hasText: "Plainstats" }).first();
@@ -27,7 +27,12 @@ test("labels every job post of a Who is hiring thread", async ({ context }) => {
   await expect(hybrid.locator(".where")).toHaveText("Switzerland");
   await expect(hybrid.locator(".salary")).toHaveText("From CHF 9,236/month");
 
-  // replies and the "." comment get none
+  // a comment with nothing to extract still gets its Save button
+  const bare = labels.nth(15);
+  await expect(bare.getByRole("button", { name: "Guardar" })).toBeVisible();
+  await expect(bare).toHaveText("Guardar");
+
+  // replies get no label
   await expect(
     page.locator("tr.comtr", { hasText: "open to contractors" }).first(),
   ).toBeVisible();

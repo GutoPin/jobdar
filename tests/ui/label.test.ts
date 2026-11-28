@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { JobPost } from "../../src/lib/model";
 import { t } from "../../src/lib/strings";
-import { detailRows, hasSignal, labelParts } from "../../src/ui/label";
+import { detailRows, labelParts } from "../../src/ui/label";
 
 const job = (over: Partial<JobPost> = {}): JobPost => ({
   id: "1",
@@ -93,25 +93,6 @@ describe("labelParts", () => {
       stack: "Go, Rust, AWS, React, SQL, Git",
       more: 2,
     });
-  });
-});
-
-describe("hasSignal", () => {
-  it("is false for a comment that says nothing about a job", () => {
-    expect(hasSignal(job())).toBe(false);
-  });
-
-  it.each([
-    { stack: ["Go"] },
-    { remote: "onsite" },
-    { locations: ["US"] },
-    { timezone: "EST" },
-    { visa: false },
-    {
-      salary: { min: 1, currency: "USD", period: "hour", raw: "$1/h" },
-    },
-  ] as Partial<JobPost>[])("is true with %o", (over) => {
-    expect(hasSignal(job(over))).toBe(true);
   });
 });
 

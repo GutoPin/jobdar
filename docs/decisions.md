@@ -194,3 +194,70 @@ rest real: the message to the content script, the rendering and the save.
 ### Interface texts live in `src/lib/strings.ts`, in Spanish
 
 One file to review and, later, to translate.
+
+## Phase 3 · Saving and the board
+
+### Only the extension's own origin opens the database
+
+IndexedDB belongs to an origin. A content script runs inside the page's origin, so a database opened
+there would be stored under Hacker News, readable by the site and split per site. The content script
+sends a message; the background checks it and writes.
+
+### Every store request is checked with Zod first
+
+The sender can be a script running in a web page. Beyond shape, the link must be `http` or `https`,
+because the board renders it as a link. A test compares the schema with the `JobPost` type so the
+two cannot drift apart.
+
+### The service worker keeps nothing in memory
+
+The browser stops it when idle and starts it for the next message, so its listener is registered at
+start and the database is the only state.
+
+### Saving a post again keeps the user's work
+
+What was read from the page is refreshed; status, notes and the time of the last change stay.
+
+### Schema version 1 indexes only the id
+
+The board holds hundreds of posts at most and filters them in memory. A later change adds
+`db.version(2)` with an upgrade function and leaves version 1 in place; there is no migration yet
+because there is nothing to migrate from.
+
+### The board reads with a live query
+
+Dexie runs the query again when the table changes, also when the change came from another tab, so a
+post saved on Hacker News appears on an open board.
+
+### Drag and drop is the browser's own, plus a select on each card
+
+No library. The select does the same from the keyboard and on touch screens. Only the top of a card
+drags, because text inside a draggable element cannot be selected with the mouse and the notes sit
+below.
+
+### Notes are saved on every keystroke
+
+Closing the tab cannot lose them. Cards are ordered by when the post was captured, so typing a note
+does not move the card.
+
+### The salary filter is "states a salary"
+
+Saved salaries mix currencies and pay periods, and comparing them needs exchange rates: a network
+call, which the extension does not make, or a table that goes stale. A real comparison belongs to
+Phase 5, against the currency of the user's profile.
+
+### CSV follows RFC 4180 and disarms formulas
+
+A cell that starts with `=`, `+`, `-`, `@`, tab or return gets an apostrophe in front, because a
+spreadsheet would run it and the text came from a web page. The download adds a byte-order mark so
+Excel reads accents. Export writes everything saved, whatever the filters show.
+
+### Still no permissions
+
+Downloads use a link to an in-memory file, and the board opens from a plain link, so the manifest
+asks for nothing beyond the content script's site.
+
+### `fake-indexeddb` for tests
+
+Node has no IndexedDB; this lets the storage tests run with the rest instead of only inside a
+browser.

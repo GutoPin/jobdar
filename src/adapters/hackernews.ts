@@ -42,9 +42,11 @@ export const hackernews: SiteAdapter = {
       return false;
     }
     // "Who wants to be hired?" shares host, markup and author, but its
-    // comments are people looking for work, not job posts
+    // comments are people looking for work, not job posts. And only a story
+    // has a title line: on the page of a single comment the top-level rows
+    // are replies.
     const title = doc.querySelector(".fatitem .titleline")?.textContent;
-    return /who is hiring/i.test(title ?? doc.title);
+    return /who is hiring/i.test(title ?? "");
   },
 
   posts(doc) {

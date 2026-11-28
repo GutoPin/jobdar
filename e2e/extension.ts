@@ -15,7 +15,11 @@ export const HIRING = "https://news.ycombinator.com/item?id=50338728";
 export const WANTS_TO_BE_HIRED = "https://news.ycombinator.com/item?id=2";
 
 /** A browser with the built extension loaded, and Hacker News served from disk. */
-export const test = base.extend<{ context: BrowserContext }>({
+export const test = base.extend<{
+  context: BrowserContext;
+  /** origin of the extension's own pages, "chrome-extension://<id>" */
+  extension: string;
+}>({
   // biome-ignore lint/correctness/noEmptyPattern: playwright reads the fixture names from this pattern
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext("", {
@@ -29,6 +33,7 @@ export const test = base.extend<{ context: BrowserContext }>({
     // no request leaves the machine: anything not answered here is refused
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
+      if (url.protocol === "chrome-extension:") return route.continue();
       if (url.hostname !== "news.ycombinator.com" || url.pathname !== "/item") {
         return route.abort();
       }
@@ -44,6 +49,14 @@ export const test = base.extend<{ context: BrowserContext }>({
     });
     await use(context);
     await context.close();
+  },
+
+  extension: async ({ context }, use) => {
+    const worker =
+      context.serviceWorkers()[0] ??
+      (await context.waitForEvent("serviceworker"));
+    // not URL.origin: Node gives "null" for a scheme it does not know
+    await use(`chrome-extension://${new URL(worker.url()).host}`);
   },
 });
 

@@ -7,8 +7,8 @@ import { extractJob } from "../../extract";
 import type { SelectedRequest } from "../../lib/messages";
 import type { JobPost } from "../../lib/model";
 import { JobLabel } from "../../ui/JobLabel";
-import { hasSignal } from "../../ui/label";
 import css from "../../ui/label.css?inline";
+import { SaveButton, useSaved } from "../../ui/SaveButton";
 
 interface Labelled {
   job: JobPost;
@@ -16,6 +16,19 @@ interface Labelled {
   host: HTMLElement;
   /** where React renders, inside the shadow root */
   mount: HTMLElement;
+}
+
+function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
+  const [saved, save] = useSaved(ids);
+  return labelled.map(({ job, mount }) =>
+    createPortal(
+      <JobLabel job={job}>
+        <SaveButton saved={saved.has(job.id)} onSave={() => save(job)} />
+      </JobLabel>,
+      mount,
+      job.id,
+    ),
+  );
 }
 
 export default defineContentScript({
@@ -40,7 +53,6 @@ export default defineContentScript({
         source: hackernews.source,
         capturedAt,
       });
-      if (!hasSignal(job)) continue;
 
       const host = document.createElement("div");
       host.dataset.jobdar = job.id;
@@ -58,11 +70,10 @@ export default defineContentScript({
     }
     if (labelled.length === 0) return;
 
+    const ids = labelled.map(({ job }) => job.id);
     // one React tree for the whole page; each label is a portal into its host
     createRoot(document.createElement("div")).render(
-      labelled.map(({ job, mount }) =>
-        createPortal(<JobLabel job={job} />, mount, job.id),
-      ),
+      <Labels labelled={labelled} ids={ids} />,
     );
 
     browser.runtime.onMessage.addListener(

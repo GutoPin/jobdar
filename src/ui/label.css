@@ -55,6 +55,33 @@
   color: #a8321f;
 }
 
+.strip .save {
+  padding: 0 8px;
+  border: 1px solid #14304a;
+  border-radius: 3px;
+  background: none;
+  color: #14304a;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.strip .save:hover {
+  background: #14304a;
+  color: #fff;
+}
+
+.strip .save:focus-visible {
+  outline: 2px solid #0b7a6e;
+  outline-offset: 2px;
+}
+
+.strip .save[aria-pressed="true"] {
+  border-color: transparent;
+  background: none;
+  color: #0b7a6e;
+}
+
 :host([data-selected]) .strip {
   padding-left: 6px;
   border-left-width: 4px;
