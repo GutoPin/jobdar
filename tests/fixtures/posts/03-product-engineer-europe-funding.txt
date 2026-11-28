@@ -1,0 +1,18 @@
+Creatorly | Senior Product Engineer | Remote (Europe) | Full-time | €80k–110k | https://example.com/link-1
+
+Creatorly helps brands find, manage, and pay creators - and helps creators earn a living.
+
+The product looks simple on the surface. Underneath, we index 380M+ public creator profiles across Instagram, TikTok, and YouTube so that 2,700+ brands search, evaluate, manage, and pay creators without drowning in spreadsheets and tabs.
+
+We're looking for Senior Product Engineers who like owning ambiguous problems end-to-end. No perfectly shaped tickets. You talk to customers, understand messy workflows, make product decisions, ship, and own whether it actually works.
+
+The problems we care about:
+- How do you make a 380M-profile dataset feel fast, trustworthy, and easy to explore?
+- How do you turn chaotic influencer marketing workflows into product that feels obvious?
+- How do you build tools that work for both small teams and brands like well-known consumer names?
+
+We're around 90 people, raised an €11M Series A, and ARR is doubling every year. HQ is in Riga, engineering is fully remote across Europe.
+No ticket factory. No seven layers of approval. Small teams, real ownership, hard product problems.
+
+Engineering blog: https://example.com/link-2
+Apply: https://example.com/link-3
