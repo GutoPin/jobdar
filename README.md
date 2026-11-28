@@ -1,0 +1,28 @@
+# Jobdar
+
+A browser extension that reads the job post you are looking at and tells you whether it fits: stack,
+salary, remote policy, time zone and whether they hire from your country.
+
+Status: early development. The extension loads and shows an empty popup. Nothing is extracted yet.
+
+## Development
+
+Requires Node 24 and pnpm 11.
+
+```sh
+pnpm install
+pnpm dev            # Chrome, reloads on change
+pnpm dev:firefox
+
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build          # .output/chrome-mv3
+pnpm build:firefox  # .output/firefox-mv3
+```
+
+To load a build by hand in Chrome: `chrome://extensions`, turn on Developer mode, Load unpacked, pick
+`.output/chrome-mv3`. In Firefox: `about:debugging#/runtime/this-firefox`, Load Temporary Add-on, pick
+`.output/firefox-mv3/manifest.json`.
+
+Decisions and their trade-offs are in [docs/decisions.md](docs/decisions.md).
