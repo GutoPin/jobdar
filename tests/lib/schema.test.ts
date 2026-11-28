@@ -1,0 +1,59 @@
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { z } from "zod";
+import { extractJob } from "../../src/extract";
+import type { JobPost } from "../../src/lib/model";
+import { JobPostSchema } from "../../src/lib/schema";
+
+const job = extractJob(
+  "Acme | Engineer | REMOTE (LATAM) | $120k–$150k | VISA\n\nTypeScript and Go.",
+  {
+    url: "https://news.ycombinator.com/item?id=1",
+    source: "hackernews",
+    company: "Acme",
+    title: "Engineer",
+    capturedAt: "2026-11-28T12:00:00.000Z",
+  },
+);
+
+describe("JobPostSchema", () => {
+  it("has exactly the shape of the JobPost type", () => {
+    expectTypeOf<z.infer<typeof JobPostSchema>>().toEqualTypeOf<JobPost>();
+  });
+
+  it("accepts what the extractor produces, unchanged", () => {
+    expect(JobPostSchema.parse(job)).toEqual(job);
+  });
+
+  it("accepts a post with nothing but the required fields", () => {
+    const bare = extractJob("Acme is hiring.", {
+      url: "https://example.com/jobs/1",
+      source: "generic",
+      capturedAt: "2026-11-28T12:00:00.000Z",
+    });
+    expect(JobPostSchema.parse(bare)).toEqual(bare);
+  });
+
+  it("rejects a link that is not http or https", () => {
+    for (const url of [
+      "javascript:alert(1)",
+      "data:text/html,x",
+      "not a url",
+    ]) {
+      expect(JobPostSchema.safeParse({ ...job, url }).success, url).toBe(false);
+    }
+  });
+
+  it("rejects a field of the wrong type", () => {
+    expect(JobPostSchema.safeParse({ ...job, stack: "Go" }).success).toBe(
+      false,
+    );
+    expect(JobPostSchema.safeParse({ ...job, remote: "maybe" }).success).toBe(
+      false,
+    );
+    expect(JobPostSchema.safeParse(null).success).toBe(false);
+  });
+
+  it("drops fields it does not know", () => {
+    expect(JobPostSchema.parse({ ...job, extra: "x" })).toEqual(job);
+  });
+});

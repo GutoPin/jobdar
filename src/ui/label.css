@@ -1,0 +1,78 @@
+/* Plain CSS in px: this also runs inside a shadow root on someone else's page. */
+:host {
+  all: initial;
+  display: block;
+}
+
+.jobdar {
+  container-type: inline-size;
+}
+
+/* fixed columns, so the same answer sits at the same place on every post */
+.strip {
+  display: grid;
+  grid-template-columns:
+    5.5em minmax(0, 13em) minmax(0, 12em) 4.5em minmax(0, 1fr)
+    auto;
+  column-gap: 12px;
+  align-items: baseline;
+  margin: 2px 0 6px;
+  padding: 3px 0 3px 8px;
+  border-left: 2px solid #14304a;
+  color: #14304a;
+  font:
+    11px / 1.4 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.strip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.strip .mode,
+.strip .salary {
+  font-weight: 600;
+}
+
+.strip small {
+  margin-left: 6px;
+  color: #5b6b79;
+  font-size: inherit;
+}
+
+.strip [data-tone="open"] {
+  color: #0b7a6e;
+}
+
+.strip [data-tone="closed"] {
+  color: #a8321f;
+}
+
+:host([data-selected]) .strip {
+  padding-left: 6px;
+  border-left-width: 4px;
+  background: rgb(20 48 74 / 0.07);
+}
+
+@container (max-width: 620px) {
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .strip > span {
+    white-space: normal;
+  }
+
+  .strip > span:empty {
+    display: none;
+  }
+}

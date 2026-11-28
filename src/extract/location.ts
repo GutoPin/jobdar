@@ -190,6 +190,8 @@ const TIMEZONES = [
   String.raw`\b(?:(?:US|U\.S\.)\s)?(?:${AREA})(?:\s?(?:\/|or|and|to)\s?(?:${AREA}))*\s(?:Standard\s|Daylight\s)?[Tt]ime\b`,
   String.raw`\b(?!(?:${NOT_A_PLACE})\b)[A-Z][A-Za-z.]*(?:\s?\/\s?[A-Z][A-Za-z.]*)?\s(?:[Tt]ime\s?[Zz]ones?|TIME\s?ZONES?)\b`,
   String.raw`\b[PMCE]T\s?(?:to|[-–/])\s?[PMCE]T\b`,
+  // "US/EST hours": the country names the clock, not where you must live
+  String.raw`\b(?:US|U\.S\.|UK|EU)\s?\/\s?(?:${ZONE})\b`,
   String.raw`\b(?:${ZONE})\b`,
 ].map((source) => new RegExp(source, "g"));
 

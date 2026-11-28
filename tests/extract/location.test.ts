@@ -117,6 +117,14 @@ describe("extractLocation: who can apply", () => {
     ).toEqual({ locations: ["US"], acceptsLatam: "unknown" });
   });
 
+  it("reads a country joined to a time zone as a schedule, not a limit", () => {
+    expect(
+      extractLocation(
+        "Acme | Berlin (or remote) | Full-time\n\nSupport Engineer (REMOTE - US/EST hours)",
+      ),
+    ).toEqual({ locations: [], timezone: "US/EST", acceptsLatam: "unknown" });
+  });
+
   it("does not read the word us as the country", () => {
     expect(extractLocation("Acme | Remote (join us)").locations).toEqual([]);
   });

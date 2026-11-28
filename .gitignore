@@ -5,3 +5,5 @@ web-ext.config.ts
 stats.html
 *.log
 .env*
+test-results
+playwright-report

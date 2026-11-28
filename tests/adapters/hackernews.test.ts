@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { hackernews, parseHeader } from "../../src/adapters/hackernews";
+import { extractJob } from "../../src/extract";
+import page from "../fixtures/hackernews/who-is-hiring.html?raw";
+import { POSTS } from "../fixtures/posts";
+
+const texts = import.meta.glob<string>("../fixtures/posts/*.txt", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+
+const parse = (html: string) =>
+  new DOMParser().parseFromString(html, "text/html");
+const thread = new URL("https://news.ycombinator.com/item?id=50338728");
+
+describe("hackernews adapter: which pages", () => {
+  it("accepts a Who is hiring thread", () => {
+    expect(hackernews.matches(thread, parse(page))).toBe(true);
+  });
+
+  it("rejects Who wants to be hired, which looks the same", () => {
+    const other = page.replaceAll("Who is hiring?", "Who wants to be hired?");
+    expect(hackernews.matches(thread, parse(other))).toBe(false);
+  });
+
+  it("rejects other pages of the site and other sites", () => {
+    const doc = parse(page);
+    expect(
+      hackernews.matches(new URL("https://news.ycombinator.com/news"), doc),
+    ).toBe(false);
+    expect(
+      hackernews.matches(new URL("https://example.com/item?id=50338728"), doc),
+    ).toBe(false);
+  });
+});
+
+describe("hackernews adapter: posts", () => {
+  const posts = hackernews.posts(parse(page));
+
+  it("takes top-level comments only, skipping replies and dead comments", () => {
+    // the saved page has 15 job posts, 2 replies, 1 dead comment and 1 comment that is just "."
+    expect(posts).toHaveLength(16);
+    expect(posts.map((p) => p.text)).not.toContain(
+      "Is this role open to contractors?",
+    );
+    expect(posts.at(-1)?.text).toBe(".");
+  });
+
+  it("links each post to its own comment", () => {
+    expect(posts[0]?.url).toBe("https://news.ycombinator.com/item?id=90000001");
+    // 90000002 is the reply to the first post
+    expect(posts[1]?.url).toBe("https://news.ycombinator.com/item?id=90000003");
+    expect(new Set(posts.map((p) => p.url)).size).toBe(posts.length);
+  });
+
+  it("points at the comment text, where the label is inserted", () => {
+    expect(posts[0]?.element.classList.contains("commtext")).toBe(true);
+  });
+
+  it("reads the same text as the plain-text fixtures", () => {
+    for (const [index, { file }] of POSTS.entries()) {
+      const expected = texts[`../fixtures/posts/${file}.txt`];
+      expect(posts[index]?.text, file).toBe(expected?.trim());
+    }
+  });
+
+  it("reads company and title from the first line", () => {
+    expect(posts[0]).toMatchObject({
+      company: "Plainstats",
+      title: "DevOps Engineer",
+    });
+    expect(posts[3]).toMatchObject({
+      company: "Loomwork (YC P25)",
+      title: "Founding Engineer",
+    });
+  });
+
+  it("extracts the same values from the page as from the text fixtures", () => {
+    for (const [
+      index,
+      { file, expected, notInDictionary = [] },
+    ] of POSTS.entries()) {
+      const post = posts[index];
+      expect(post, file).toBeDefined();
+      if (!post) continue;
+      const job = extractJob(post.text, {
+        url: post.url,
+        source: hackernews.source,
+        capturedAt: "2026-11-28T12:00:00.000Z",
+      });
+      expect(job.stack, file).toEqual(
+        expected.stack.filter((name) => !notInDictionary.includes(name)),
+      );
+      expect(job.salary, file).toEqual(expected.salary);
+      expect(job.remote, file).toBe(expected.remote);
+      expect(job.locations, file).toEqual(expected.locations);
+      expect(job.timezone, file).toBe(expected.timezone);
+      expect(job.visa, file).toBe(expected.visa);
+      expect(job.acceptsLatam, file).toBe(expected.acceptsLatam);
+    }
+  });
+});
+
+describe("parseHeader", () => {
+  it("takes the first field as the company and the first role as the title", () => {
+    expect(parseHeader("Acme | Senior Engineer | Remote (US) | $150k")).toEqual(
+      {
+        company: "Acme",
+        title: "Senior Engineer",
+      },
+    );
+    expect(
+      parseHeader("Acme | Remote | Full-time | Staff Backend Engineer"),
+    ).toEqual({
+      company: "Acme",
+      title: "Staff Backend Engineer",
+    });
+  });
+
+  it("gives no title when no field names a role", () => {
+    expect(parseHeader("Acme | Chicago or Remote (US) | Full-time")).toEqual({
+      company: "Acme",
+    });
+  });
+
+  it("does not take a link for the company", () => {
+    expect(parseHeader("https://example.com | Acme | Designer")).toEqual({
+      company: "Acme",
+      title: "Designer",
+    });
+  });
+
+  it("does not take a field that starts with a link for the title", () => {
+    expect(
+      parseHeader(
+        "Acme | Remote | https://acme.example Acme builds tools for developers",
+      ),
+    ).toEqual({ company: "Acme" });
+  });
+
+  it("uses the line as the title when it has no fields", () => {
+    expect(parseHeader("Acme is hiring a backend developer in Lima")).toEqual({
+      title: "Acme is hiring a backend developer in Lima",
+    });
+    expect(parseHeader("x".repeat(200)).title).toHaveLength(80);
+  });
+});

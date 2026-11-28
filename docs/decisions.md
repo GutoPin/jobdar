@@ -108,3 +108,89 @@ so the miss is on record and the test fails if the dictionary later learns them.
 "UK (Remote) ... Germany (Remote)" becomes one post limited to both places. Splitting a post into
 roles would need to know where one role ends, which the text does not mark. Cost: the label
 describes the post, not each role in it.
+
+## Phase 2 · Hacker News
+
+### The adapter finds posts and nothing else, and every post gets a label
+
+It returns every top-level comment that has text; every selector for the site stays in that one file
+and every judgement in `extract/`. A first version hid the label when nothing could be extracted. On
+the November 2026 thread that left 10 of 235 comments without one, most of them real posts written
+as plain prose, and without a label there is no Save button. Cost of labelling all: an off-topic
+comment shows an empty label with its Save button.
+
+### The page of a single comment gets no labels
+
+Board cards link there. On that page the top-level rows are replies to the post, so labelling them
+would be wrong; the post itself is read on the thread, where it was saved.
+
+### "Who wants to be hired?" is told apart by the thread title
+
+It has the same address pattern, markup and author as "Who is hiring?", so a match pattern cannot
+separate them. The content script loads on every Hacker News item page and leaves at once unless the
+title says "Who is hiring". Cost: the script, React included (about 240 kB), is parsed on item pages
+where it then does nothing.
+
+### Each label lives in its own shadow root
+
+A shadow root is a small sealed document inside the page: the site's CSS cannot restyle the label
+and the label's CSS cannot leak into the site. A test injects hostile CSS into the page and checks
+the label keeps its own color and size.
+
+### One React tree for the whole page, one portal per label
+
+A thread has more than two hundred posts. One tree means one copy of React's bookkeeping and one
+place for shared state (which posts are saved); a portal lets that single tree draw into each shadow
+root.
+
+### The label is styled with plain CSS in pixels, not Tailwind
+
+Tailwind sizes are in `rem`, which follow the host page's root font size, and some of its rules rely
+on `@property`, which does not register inside a shadow root. The CSS goes in a `<style>` element in
+each root because that behaves the same in Chrome and Firefox. Cost: a site whose content security
+policy forbids inline styles could block it. Hacker News allows them, and the browser test runs
+under the header the real site sends; each new site in Phase 4 has to be checked.
+
+### System fonts, no bundled typeface
+
+`@font-face` cannot be declared inside a shadow root, and Hacker News only lets fonts load from its
+own origin. The popup and the board use the same fonts so the three surfaces look like one product.
+
+### Fixed columns in the label
+
+Work mode, place, salary, visa and stack sit at the same horizontal position on every post, so one
+answer can be read down the whole thread. Color marks two answers only (who may apply, visa) and
+always next to words, never alone. Below 620 px the columns fold.
+
+### A post is selected by clicking its label or tabbing into it
+
+The Save button is the only tab stop a label adds, so a thread gains one stop per post, not several.
+The popup asks the tab which post is selected; with none, it gets the first one still on screen.
+
+### The popup talks to the tab with `tabs.sendMessage`
+
+It needs no permission, and it fails cleanly on a page the extension does not read, which is how the
+popup knows to show its empty state. The answer is checked with Zod before use, because it was built
+from a web page.
+
+### Dependencies added
+
+`jsdom` gives the adapter tests a document without opening a browser. `@playwright/test` loads the
+built extension in Chromium. `@types/node` lets `tsc` check the Playwright files, which read the
+saved page from disk. `tailwindcss` and `zod` were planned
+from the start.
+
+### Browser tests never reach the network
+
+Hacker News is served from the saved page with the real site's security header, and every other
+request is refused.
+
+### The toolbar popup is tested as a tab
+
+Playwright cannot reach the popup the toolbar opens, and the same page opened as a tab sees itself
+as the active tab. The test replaces that one answer ("the active tab is the thread") and leaves the
+rest real: the message to the content script, the rendering and the save.
+
+### Interface texts live in `src/lib/strings.ts`, in Spanish
+
+One file to review and, later, to translate.
