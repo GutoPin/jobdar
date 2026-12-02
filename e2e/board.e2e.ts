@@ -104,10 +104,19 @@ test("saves posts, moves them on the board and exports them", async ({
     },
   ]);
 
+  // removing asks first, because the notes go with the post
+  const broken = board.getByRole("article").filter({ hasText: "Brokenbox" });
+  board.once("dialog", (dialog) => dialog.dismiss());
+  await broken.getByRole("button", { name: "Quitar Brokenbox" }).click();
+  await expect(broken).toHaveCount(1);
+  board.once("dialog", (dialog) => dialog.accept());
+  await broken.getByRole("button", { name: "Quitar Brokenbox" }).click();
+  await expect(broken).toHaveCount(0);
+
   // the thread remembers what is saved after a reload
   await thread.reload();
-  await expect(labels.getByRole("button", { name: "Guardada" })).toHaveCount(2);
-  await expect(labels.getByRole("button", { name: "Guardar" })).toHaveCount(14);
+  await expect(labels.getByRole("button", { name: "Guardada" })).toHaveCount(1);
+  await expect(labels.getByRole("button", { name: "Guardar" })).toHaveCount(15);
 });
 
 test("an empty board says how to fill it", async ({ context, extension }) => {

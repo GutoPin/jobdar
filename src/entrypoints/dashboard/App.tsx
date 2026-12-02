@@ -9,10 +9,13 @@ import {
   techsOf,
 } from "../../lib/board";
 import { toCsv, toJson } from "../../lib/export";
-import type { Remote, Status, TrackedJob } from "../../lib/model";
+import type { Profile, Remote, Status, TrackedJob } from "../../lib/model";
 import { t } from "../../lib/strings";
-import { allJobs, setNotes, setStatus } from "../../storage/db";
+import { scoreJob } from "../../match/score";
+import { allJobs, removeJob, setNotes, setStatus } from "../../storage/db";
 import { JobLabel } from "../../ui/JobLabel";
+import { matchParts } from "../../ui/label";
+import { useProfile } from "../../ui/profile";
 
 /** Marks a drag as one of our cards, so a dragged file or text is refused. */
 const CARD = "application/x-jobdar";
@@ -41,7 +44,10 @@ function download(name: string, type: string, text: string) {
   URL.revokeObjectURL(link.href);
 }
 
-function Card({ job }: { job: TrackedJob }) {
+type MaybeProfile = Profile | null | undefined;
+
+function Card({ job, profile }: { job: TrackedJob; profile: MaybeProfile }) {
+  const name = job.company ?? job.title ?? t.noTitle;
   return (
     <article className="rounded-sm border border-line bg-white p-3">
       {/* Only this part drags: text inside a draggable element cannot be selected with the mouse, and the notes are below. */}
@@ -62,15 +68,22 @@ function Card({ job }: { job: TrackedJob }) {
             rel="noreferrer"
             draggable={false}
           >
-            {job.company ?? job.title ?? t.noTitle}
+            {name}
           </a>
         </h3>
         {job.company && job.title && <p className="text-mist">{job.title}</p>}
-        <JobLabel job={job} />
+        <JobLabel
+          job={job}
+          match={
+            profile
+              ? matchParts(scoreJob(job, profile), profile.country)
+              : undefined
+          }
+        />
       </div>
-      <label className="mt-1 flex items-center gap-2 text-mist">
-        {t.moveTo}
+      <div className="mt-2 flex items-center justify-between gap-2">
         <select
+          aria-label={t.moveTo}
           className={`${field} text-ink`}
           value={job.status}
           onChange={(event) =>
@@ -83,7 +96,17 @@ function Card({ job }: { job: TrackedJob }) {
             </option>
           ))}
         </select>
-      </label>
+        <button
+          className="text-mist underline-offset-2 hover:text-brick hover:underline"
+          type="button"
+          aria-label={t.remove(name)}
+          onClick={() => {
+            if (window.confirm(t.confirmRemove(name))) removeJob(job.id);
+          }}
+        >
+          {t.removeShort}
+        </button>
+      </div>
       {/* saved on every keystroke: closing the tab must not lose a note */}
       <textarea
         className={`${field} mt-2 block w-full`}
@@ -97,7 +120,15 @@ function Card({ job }: { job: TrackedJob }) {
   );
 }
 
-function Column({ status, jobs }: { status: Status; jobs: TrackedJob[] }) {
+function Column({
+  status,
+  jobs,
+  profile,
+}: {
+  status: Status;
+  jobs: TrackedJob[];
+  profile: MaybeProfile;
+}) {
   const heading = useId();
   const [over, setOver] = useState(false);
   const ours = (event: DragEvent) => event.dataTransfer.types.includes(CARD);
@@ -128,7 +159,7 @@ function Column({ status, jobs }: { status: Status; jobs: TrackedJob[] }) {
       <ul className="mt-2 grid gap-2">
         {jobs.map((job) => (
           <li key={job.id}>
-            <Card job={job} />
+            <Card job={job} profile={profile} />
           </li>
         ))}
       </ul>
@@ -138,6 +169,7 @@ function Column({ status, jobs }: { status: Status; jobs: TrackedJob[] }) {
 
 export function App() {
   const jobs = useJobs();
+  const profile = useProfile();
   const [filters, setFilters] = useState(NO_FILTERS);
 
   if (jobs === undefined) return null;
@@ -149,14 +181,42 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-paper p-6 text-sm">
-      <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <h1 className="mr-auto border-l-2 border-ink pl-2 text-xl font-semibold">
           {t.board}
         </h1>
+        <a
+          className="underline underline-offset-2"
+          href={browser.runtime.getURL("/options.html")}
+        >
+          {t.openProfile}
+        </a>
+        <button
+          className={`${field} font-semibold`}
+          type="button"
+          // the mark at the start tells Excel the file is UTF-8
+          onClick={() =>
+            download("jobdar.csv", "text/csv", `\uFEFF${toCsv(jobs)}`)
+          }
+        >
+          {t.exportCsv}
+        </button>
+        <button
+          className={`${field} font-semibold`}
+          type="button"
+          onClick={() =>
+            download("jobdar.json", "application/json", toJson(jobs))
+          }
+        >
+          {t.exportJson}
+        </button>
+      </header>
+
+      <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3">
         <label className="grid gap-1 text-mist">
           {t.search}
           <input
-            className={`${field} w-64 text-ink`}
+            className={`${field} w-80 text-ink`}
             type="search"
             placeholder={t.searchHint}
             value={filters.text}
@@ -201,32 +261,7 @@ export function App() {
           />
           {t.withSalary}
         </label>
-        <a
-          className="pb-1.5 underline underline-offset-2"
-          href={browser.runtime.getURL("/options.html")}
-        >
-          {t.openProfile}
-        </a>
-        <button
-          className={`${field} font-semibold`}
-          type="button"
-          // the mark at the start tells Excel the file is UTF-8
-          onClick={() =>
-            download("jobdar.csv", "text/csv", `\uFEFF${toCsv(jobs)}`)
-          }
-        >
-          {t.exportCsv}
-        </button>
-        <button
-          className={`${field} font-semibold`}
-          type="button"
-          onClick={() =>
-            download("jobdar.json", "application/json", toJson(jobs))
-          }
-        >
-          {t.exportJson}
-        </button>
-      </header>
+      </div>
 
       {jobs.length === 0 && <p className="mt-8 max-w-prose">{t.emptyBoard}</p>}
       {jobs.length > 0 && shown.length === 0 && (
@@ -238,6 +273,7 @@ export function App() {
             <Column
               key={status}
               status={status}
+              profile={profile}
               jobs={shown.filter((job) => job.status === status)}
             />
           ))}

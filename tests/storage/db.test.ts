@@ -7,6 +7,7 @@ import {
   db,
   getAi,
   getProfile,
+  removeJob,
   saveAi,
   savedIds,
   saveJob,
@@ -157,6 +158,15 @@ describe("setStatus and setNotes", () => {
     await setStatus("missing", "applied", "2026-11-02T10:00:00.000Z");
     await setNotes("missing", "x", "2026-11-02T10:00:00.000Z");
     expect(await allJobs()).toEqual([]);
+  });
+});
+
+describe("removeJob", () => {
+  it("removes that post and no other", async () => {
+    await saveJob(post(), "2026-11-01T10:00:00.000Z");
+    await saveJob(post({ id: "b" }), "2026-11-01T10:00:00.000Z");
+    await removeJob("a");
+    expect((await allJobs()).map(({ id }) => id)).toEqual(["b"]);
   });
 });
 

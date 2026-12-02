@@ -1,4 +1,6 @@
-@import "tailwindcss";
+/* only src: otherwise words in docs and tests become classes, and the sources
+   archive would not build the same file */
+@import "tailwindcss" source("..");
 
 /* the same colors the label uses in label.css */
 @theme {

@@ -86,4 +86,15 @@ test("a saved profile puts a score and its reasons on every label", async ({
   await expect(
     popup.getByRole("link", { name: "Editar mi perfil" }),
   ).toHaveAttribute("href", `${extension}/options.html`);
+
+  // and the board says the same as the label
+  await usOnly.getByRole("button", { name: "Guardar" }).click();
+  await expect(usOnly.getByRole("button", { name: "Guardada" })).toBeVisible();
+  const board = await context.newPage();
+  await board.goto(`${extension}/dashboard.html`);
+  const card = board.getByRole("article");
+  await expect(card.locator(".score")).toHaveText("20");
+  await expect(card.locator(".reasons")).toHaveText(
+    "2/3 de tu stack · remoto · no acepta LATAM · paga tu mínimo",
+  );
 });

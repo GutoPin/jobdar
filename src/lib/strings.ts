@@ -111,6 +111,8 @@ export const t = {
     save: "Guardar ajustes de IA",
     saved: "Ajustes guardados. Recarga las ofertas abiertas.",
     saveFailed: "No se pudieron guardar los ajustes. Inténtalo de nuevo.",
+    refused:
+      "No se guardó: el navegador necesita tu permiso para enviar datos.",
   },
 
   save: "Guardar",
@@ -137,9 +139,13 @@ export const t = {
   exportCsv: "Exportar CSV",
   exportJson: "Exportar JSON",
   moveTo: "Estado",
+  remove: (name: string) => `Quitar ${name}`,
+  removeShort: "Quitar",
+  confirmRemove: (name: string) =>
+    `¿Quitar ${name} del tablero? Sus notas también se borran.`,
   notes: "Notas",
   emptyBoard:
-    "Todavía no hay ofertas guardadas. Abre un hilo «Who is hiring?» de Hacker News y pulsa Guardar en una oferta.",
+    "Todavía no hay ofertas guardadas. Abre una oferta en Greenhouse, Lever o Ashby, o un hilo «Who is hiring?» de Hacker News, y pulsa Guardar.",
   noMatch: "Ninguna oferta guardada coincide con estos filtros.",
   loadFailed: "No se pudieron leer las ofertas guardadas. Recarga la página.",
 };

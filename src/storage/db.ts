@@ -78,6 +78,10 @@ export async function setStatus(id: string, status: Status, now: string) {
   await db.jobs.update(id, { status, updatedAt: now });
 }
 
+export async function removeJob(id: string) {
+  await db.jobs.delete(id);
+}
+
 export async function setNotes(id: string, notes: string, now: string) {
   await db.jobs.update(id, { notes, updatedAt: now });
 }
