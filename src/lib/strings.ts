@@ -104,6 +104,7 @@ export const t = {
   } satisfies Record<Salary["period"], string>,
 
   score: "Compatibilidad",
+  outOf: "de 100",
   scoreOf: (score: number) => `${score} de 100`,
   reason: {
     stack: (matched: number, of: number) => `${matched}/${of} de tu stack`,
@@ -237,7 +238,8 @@ export const t = {
     `¿Quitar ${name} del tablero? Sus notas también se borran.`,
   notes: "Notas",
   emptyBoard:
-    "Todavía no hay ofertas guardadas. Abre una oferta en cualquier web, o un hilo «Who is hiring?» de Hacker News, y pulsa Guardar.",
+    "Todavía no hay ofertas guardadas. Abre una oferta en cualquier web y pulsa el ícono de Jobdar, o entra a un hilo «Who is hiring?» de Hacker News.",
+  emptyColumn: "Arrastra una oferta aquí",
   noMatch: "Ninguna oferta guardada coincide con estos filtros.",
   loadFailed: "No se pudieron leer las ofertas guardadas. Recarga la página.",
 };

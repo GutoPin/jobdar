@@ -5,26 +5,35 @@
 }
 
 .jobdar {
+  --bar: #8fa0ad;
   container-type: inline-size;
+}
+
+.jobdar[data-verdict="open"] {
+  --bar: #0b7a6e;
+}
+
+.jobdar[data-verdict="closed"] {
+  --bar: #a8321f;
 }
 
 .strip {
   display: grid;
   grid-template-columns:
-    5.5em minmax(0, 13em) minmax(0, 17em) 4.5em minmax(0, 1fr)
+    6.5em minmax(0, 12em) minmax(0, 17em) 4.5em minmax(0, 1fr)
     auto;
   column-gap: 12px;
   align-items: baseline;
   margin: 2px 0 6px;
   padding: 3px 0 3px 8px;
-  border-left: 2px solid #14304a;
+  border-left: 4px solid var(--bar);
 }
 
 .strip,
 .reasons {
   color: #14304a;
   font:
-    11px / 1.4 system-ui,
+    12px / 1.4 system-ui,
     -apple-system,
     "Segoe UI",
     Roboto,
@@ -35,21 +44,21 @@
 
 .strip[data-scored] {
   grid-template-columns:
-    1.8em 5.5em minmax(0, 13em) minmax(0, 17em) 4.5em minmax(0, 1fr)
+    1.8em 6.5em minmax(0, 12em) minmax(0, 17em) 4.5em minmax(0, 1fr)
     auto;
   margin-bottom: 0;
 }
 
 .strip .score {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1;
 }
 
 .reasons {
   margin: 0 0 6px;
   padding: 0 0 3px 8px;
-  border-left: 2px solid #14304a;
+  border-left: 4px solid var(--bar);
   color: #5b6b79;
 }
 
@@ -135,8 +144,6 @@
 
 :host([data-selected]) .strip,
 :host([data-selected]) .reasons {
-  padding-left: 6px;
-  border-left-width: 4px;
   background: rgb(20 48 74 / 0.07);
 }
 

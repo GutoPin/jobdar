@@ -273,26 +273,6 @@ describe("matchParts", () => {
   });
 });
 
-describe("detailRows with a profile", () => {
-  it("starts with the score and its reasons", () => {
-    const parts = matchParts(
-      {
-        score: 20,
-        reasons: [
-          { about: "stack", matched: 2, of: 3 },
-          { about: "location", fit: "no", latam: true },
-        ],
-      },
-      "Argentina",
-    );
-    expect(detailRows(job(), parts)[0]).toEqual([
-      t.score,
-      "20 de 100 · 2/3 de tu stack · no acepta LATAM",
-    ]);
-    expect(detailRows(job(), parts)).toHaveLength(detailRows(job()).length + 1);
-  });
-});
-
 describe("place names", () => {
   it("are shown in Spanish, in the reasons too", () => {
     const reasons: Match["reasons"] = [

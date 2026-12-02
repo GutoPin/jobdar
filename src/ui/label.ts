@@ -114,10 +114,7 @@ export function matchParts(match: Match, country: string): MatchParts {
   };
 }
 
-export function detailRows(
-  job: JobPost,
-  match?: MatchParts,
-): [name: string, value: string][] {
+export function detailRows(job: JobPost): [name: string, value: string][] {
   const { salary } = job;
   const yesNo = (value: boolean | "unknown" | undefined) =>
     value === true ? t.yes : value === false ? t.no : "";
@@ -143,9 +140,5 @@ export function detailRows(
     [t.fields.visa, yesNo(job.visa)],
     [t.fields.stack, job.stack.join(", ")],
   ];
-  if (match) {
-    const reasons = match.reasons.map(({ text }) => text);
-    rows.unshift([t.score, [t.scoreOf(match.score), ...reasons].join(" · ")]);
-  }
   return rows.map(([name, value]) => [name, value || t.notStated]);
 }

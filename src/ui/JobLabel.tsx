@@ -20,7 +20,7 @@ export function JobLabel({
 }) {
   const parts = labelParts(job);
   return (
-    <div className="jobdar">
+    <div className="jobdar" data-verdict={match?.tone}>
       {/* biome-ignore lint/a11y/useSemanticElements: fieldset styles */}
       <div
         className="strip"
@@ -44,7 +44,7 @@ export function JobLabel({
         <span
           className="where"
           data-tone={parts.whereTone}
-          title={[parts.where, parts.timezone].filter(Boolean).join(" · ")}
+          title={[parts.where, parts.timezone].filter(Boolean).join(", ")}
         >
           {parts.ai.where && ai}
           {parts.where}
@@ -67,7 +67,7 @@ export function JobLabel({
         <p className="reasons">
           {match.reasons.map(({ text, tone, hint }, index) => (
             <Fragment key={text}>
-              {index > 0 && " · "}
+              {index > 0 && ", "}
               <span data-tone={tone} title={hint}>
                 {text}
               </span>

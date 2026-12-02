@@ -48,7 +48,7 @@ test("the page's own style does not reach the label", async ({ context }) => {
   });
   const mode = page.locator("[data-jobdar] .strip .mode").first();
   await expect(mode).toHaveCSS("color", "rgb(20, 48, 74)");
-  await expect(mode).toHaveCSS("font-size", "11px");
+  await expect(mode).toHaveCSS("font-size", "12px");
 });
 
 test("leaves a Who wants to be hired thread alone", async ({ context }) => {

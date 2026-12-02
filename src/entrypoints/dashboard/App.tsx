@@ -30,7 +30,9 @@ import { useProfile } from "../../ui/profile";
 
 const CARD = "application/x-jobdar";
 const MODES: Remote[] = ["remote", "hybrid", "onsite"];
-const field = "rounded-sm border border-line bg-white px-2 py-1";
+const field = "h-9 rounded-sm border border-line bg-white px-2";
+const action =
+  "h-9 cursor-pointer rounded-sm px-2 leading-9 font-medium hover:bg-white";
 const now = () => new Date().toISOString();
 
 function useJobs() {
@@ -125,8 +127,8 @@ function Card({ job, profile }: { job: TrackedJob; profile: MaybeProfile }) {
       </div>
       {/* saved per keystroke */}
       <textarea
-        className={`${field} mt-2 block w-full`}
-        rows={2}
+        className="mt-2 field-sizing-content block min-h-9 w-full resize-y rounded-sm border border-line bg-white px-2 py-1.5"
+        rows={1}
         aria-label={t.notes}
         placeholder={t.notes}
         defaultValue={job.notes ?? ""}
@@ -172,7 +174,12 @@ function Column({
         {t.status[status]}
         <span className="font-normal text-mist">{jobs.length}</span>
       </h2>
-      <ul className="mt-2 grid gap-2">
+      {jobs.length === 0 && (
+        <p className="mt-2 rounded-sm border border-dashed border-line px-3 py-6 text-center text-mist">
+          {t.emptyColumn}
+        </p>
+      )}
+      <ul className="mt-2 grid gap-3">
         {jobs.map((job) => (
           <li key={job.id}>
             <Card job={job} profile={profile} />
@@ -210,18 +217,15 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-paper p-6 text-sm">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <header className="flex flex-wrap items-center gap-x-1 gap-y-3">
         <h1 className="mr-auto border-l-2 border-ink pl-2 text-xl font-semibold">
           {t.board}
         </h1>
-        <a
-          className="underline underline-offset-2"
-          href={browser.runtime.getURL("/options.html")}
-        >
+        <a className={action} href={browser.runtime.getURL("/options.html")}>
           {t.openProfile}
         </a>
         <button
-          className={`${field} font-semibold`}
+          className={action}
           type="button"
           // bom for excel
           onClick={() =>
@@ -231,7 +235,7 @@ export function App() {
           {t.exportCsv}
         </button>
         <button
-          className={`${field} font-semibold`}
+          className={action}
           type="button"
           onClick={() =>
             download("jobdar.json", "application/json", toJson(jobs))
@@ -240,7 +244,7 @@ export function App() {
           {t.exportJson}
         </button>
         <label
-          className={`${field} cursor-pointer font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sea`}
+          className={`${action} focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sea`}
         >
           {t.importJson}
           <input
@@ -300,7 +304,7 @@ export function App() {
             ))}
           </select>
         </label>
-        <label className="flex items-center gap-2 pb-1.5">
+        <label className="flex h-9 items-center gap-2">
           <input
             type="checkbox"
             checked={filters.withSalary}
@@ -308,7 +312,7 @@ export function App() {
           />
           {t.withSalary}
         </label>
-        <label className="flex items-center gap-2 pb-1.5">
+        <label className="flex h-9 items-center gap-2">
           <input
             type="checkbox"
             checked={onlyStale}

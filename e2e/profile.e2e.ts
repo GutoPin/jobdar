@@ -56,13 +56,13 @@ test("a saved profile puts a score and its reasons on every label", async ({
   const worldwide = labels.nth(0);
   await expect(worldwide.locator(".score")).toHaveText("58");
   await expect(worldwide.locator(".reasons")).toHaveText(
-    "1/8 de tu stack · remoto · acepta Argentina · paga cerca de tu mínimo",
+    "1/8 de tu stack, remoto, acepta Argentina, paga cerca de tu mínimo",
   );
   const usOnly = labels.nth(5);
   await expect(usOnly.locator(".score")).toHaveText("20");
   await expect(usOnly.locator(".score")).toHaveAttribute("data-tone", "closed");
   await expect(usOnly.locator(".reasons")).toHaveText(
-    "2/3 de tu stack · remoto · no acepta LATAM · paga tu mínimo",
+    "2/3 de tu stack, remoto, no acepta LATAM, paga tu mínimo",
   );
   await expect(usOnly.locator(".reasons [data-tone=closed]")).toHaveText(
     "no acepta LATAM",
@@ -73,11 +73,14 @@ test("a saved profile puts a score and its reasons on every label", async ({
 
   await usOnly.click();
   popup = await openPopupOver(thread, context, extension);
-  await expect(
-    popup.locator("dt", { hasText: "Compatibilidad" }).locator("+ dd"),
-  ).toHaveText(
-    "20 de 100 · 2/3 de tu stack · remoto · no acepta LATAM · paga tu mínimo",
-  );
+  const verdict = popup.getByRole("region", { name: "Compatibilidad" });
+  await expect(verdict).toContainText("20de 100");
+  await expect(verdict.getByRole("listitem")).toHaveText([
+    "2/3 de tu stack",
+    "remoto",
+    "no acepta LATAM",
+    "paga tu mínimo",
+  ]);
   await expect(
     popup.getByRole("link", { name: "Editar mi perfil" }),
   ).toHaveAttribute("href", `${extension}/options.html`);
@@ -89,6 +92,6 @@ test("a saved profile puts a score and its reasons on every label", async ({
   const card = board.getByRole("article");
   await expect(card.locator(".score")).toHaveText("20");
   await expect(card.locator(".reasons")).toHaveText(
-    "2/3 de tu stack · remoto · no acepta LATAM · paga tu mínimo",
+    "2/3 de tu stack, remoto, no acepta LATAM, paga tu mínimo",
   );
 });

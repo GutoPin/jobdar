@@ -19,7 +19,7 @@ hiring?" threads and on job pages hosted by Greenhouse, Lever and Ashby. The int
 
 Posts can be saved to a board (Saved, Applied, Interview, Offer, Rejected) with notes, search and filters,
 and the board exports to CSV or JSON. With a profile filled in, each post also gets a score from 0 to 100
-and the reasons for it: "4/6 de tu stack · remoto · no acepta LATAM".
+and the reasons for it: "4/6 de tu stack, remoto, no acepta LATAM".
 
 ## Why
 
