@@ -119,3 +119,49 @@ test("an empty board says how to fill it", async ({ context, extension }) => {
     board.getByText("Todavía no hay ofertas guardadas"),
   ).toBeVisible();
 });
+
+test("a backup comes back, and a post with no news asks for a follow-up", async ({
+  context,
+  extension,
+}) => {
+  const board = await context.newPage();
+  await board.goto(`${extension}/dashboard.html`);
+  const file = (text: string) => ({
+    name: "jobdar.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(text),
+  });
+  const input = board.getByLabel("Importar JSON");
+  await input.setInputFiles(file("[{}]"));
+  await expect(board.getByRole("status")).toHaveText(/no es un respaldo/);
+
+  const ago = (days: number) =>
+    new Date(Date.now() - days * 86_400_000).toISOString();
+  const job = (id: string, company: string, days: number) => ({
+    id,
+    url: `https://example.com/${id}`,
+    source: "hackernews",
+    company,
+    stack: [],
+    remote: "remote",
+    locations: [],
+    capturedAt: ago(days),
+    status: "applied",
+    statusAt: ago(days),
+    updatedAt: ago(days),
+  });
+  await input.setInputFiles(
+    file(JSON.stringify([job("a", "Acme", 12), job("b", "Globex", 2)])),
+  );
+  await expect(board.getByRole("status")).toHaveText("2 ofertas importadas");
+  const card = (name: string) =>
+    board.getByRole("article").filter({ hasText: name });
+  await expect(card("Acme")).toContainText("Sin novedades hace 12 días");
+  await expect(card("Globex")).toContainText("Desde hace 2 días");
+
+  await board.getByLabel("Toca dar seguimiento (1)").check();
+  await expect(card("Globex")).toHaveCount(0);
+  await board.getByLabel("Toca dar seguimiento (1)").uncheck();
+  await board.getByLabel("Ordenar").selectOption("Más tiempo sin novedades");
+  await expect(board.getByRole("article").first()).toContainText("Acme");
+});

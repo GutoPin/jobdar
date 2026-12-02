@@ -30,6 +30,7 @@ export type Status = "saved" | "applied" | "interview" | "offer" | "rejected";
 
 export interface TrackedJob extends JobPost {
   status: Status;
+  statusAt?: string;
   notes?: string;
   updatedAt: string;
 }

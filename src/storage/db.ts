@@ -47,14 +47,16 @@ export async function saveProfile(profile: Profile): Promise<void> {
 export function saveJob(post: JobPost, now: string): Promise<void> {
   return db.transaction("rw", db.jobs, async () => {
     const stored = await db.jobs.get(post.id);
-    const { status, notes, updatedAt } = stored ?? {
+    const { status, statusAt, notes, updatedAt } = stored ?? {
       status: "saved",
+      statusAt: now,
       updatedAt: now,
     };
     await db.jobs.put({
       ...keepFilled(post, stored),
       status,
       updatedAt,
+      ...(statusAt !== undefined && { statusAt }),
       ...(notes !== undefined && { notes }),
     });
   });
@@ -70,7 +72,20 @@ export async function allJobs(): Promise<TrackedJob[]> {
 }
 
 export async function setStatus(id: string, status: Status, now: string) {
-  await db.jobs.update(id, { status, updatedAt: now });
+  const job = await db.jobs.get(id);
+  if (!job || job.status === status) return;
+  await db.jobs.update(id, { status, statusAt: now, updatedAt: now });
+}
+
+export function importJobs(jobs: TrackedJob[]): Promise<number> {
+  return db.transaction("rw", db.jobs, async () => {
+    const mine = await db.jobs.bulkGet(jobs.map((job) => job.id));
+    const newer = jobs.filter(
+      (job, i) => job.updatedAt > (mine[i]?.updatedAt ?? ""),
+    );
+    await db.jobs.bulkPut(newer);
+    return newer.length;
+  });
 }
 
 export async function removeJob(id: string) {

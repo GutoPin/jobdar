@@ -2,17 +2,28 @@ import { liveQuery } from "dexie";
 import { type DragEvent, useEffect, useId, useState } from "react";
 import { browser } from "wxt/browser";
 import {
+  daysWaiting,
   type Filters,
   filterJobs,
+  isStale,
   NO_FILTERS,
+  ORDERS,
+  type Order,
   STATUSES,
+  sortJobs,
   techsOf,
 } from "../../lib/board";
-import { toCsv, toJson } from "../../lib/export";
+import { fromJson, toCsv, toJson } from "../../lib/export";
 import type { Profile, Remote, Status, TrackedJob } from "../../lib/model";
 import { t } from "../../lib/strings";
 import { scoreJob } from "../../match/score";
-import { allJobs, removeJob, setNotes, setStatus } from "../../storage/db";
+import {
+  allJobs,
+  importJobs,
+  removeJob,
+  setNotes,
+  setStatus,
+} from "../../storage/db";
 import { JobLabel } from "../../ui/JobLabel";
 import { matchParts } from "../../ui/label";
 import { useProfile } from "../../ui/profile";
@@ -46,6 +57,8 @@ type MaybeProfile = Profile | null | undefined;
 
 function Card({ job, profile }: { job: TrackedJob; profile: MaybeProfile }) {
   const name = job.company ?? job.title ?? t.noTitle;
+  const days = daysWaiting(job, Date.now());
+  const stale = isStale(job, Date.now());
   return (
     <article className="rounded-sm border border-line bg-white p-3">
       {/* only this part drags, or the notes can't be selected */}
@@ -79,6 +92,11 @@ function Card({ job, profile }: { job: TrackedJob; profile: MaybeProfile }) {
           }
         />
       </div>
+      {days !== undefined && (
+        <p className={stale ? "font-semibold text-brick" : "text-mist"}>
+          {stale ? t.stale(days) : t.waiting(days)}
+        </p>
+      )}
       <div className="mt-2 flex items-center justify-between gap-2">
         <select
           aria-label={t.moveTo}
@@ -169,11 +187,24 @@ export function App() {
   const jobs = useJobs();
   const profile = useProfile();
   const [filters, setFilters] = useState(NO_FILTERS);
+  const [order, setOrder] = useState<Order>("recent");
+  const [onlyStale, setOnlyStale] = useState(false);
+  const [message, setMessage] = useState("");
 
   if (jobs === undefined) return null;
   if (jobs === "failed") return <p className="p-6">{t.loadFailed}</p>;
 
-  const shown = filterJobs(jobs, filters);
+  const stale = (job: TrackedJob) => isStale(job, Date.now());
+  const shown = sortJobs(
+    filterJobs(jobs, filters).filter((job) => !onlyStale || stale(job)),
+    order,
+    (job) => (profile ? scoreJob(job, profile).score : 0),
+  );
+  const restore = async (file: File | undefined) => {
+    if (!file) return;
+    const backup = fromJson(await file.text());
+    setMessage(backup ? t.imported(await importJobs(backup)) : t.importFailed);
+  };
   const set = (change: Partial<Filters>) =>
     setFilters({ ...filters, ...change });
 
@@ -208,6 +239,24 @@ export function App() {
         >
           {t.exportJson}
         </button>
+        <label
+          className={`${field} cursor-pointer font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sea`}
+        >
+          {t.importJson}
+          <input
+            className="sr-only"
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              restore(event.target.files?.[0]);
+              // lets the same file be picked again
+              event.target.value = "";
+            }}
+          />
+        </label>
+        <p role="status" className="basis-full text-mist empty:hidden">
+          {message}
+        </p>
       </header>
 
       <div className="mt-4 flex flex-wrap items-end gap-x-4 gap-y-3">
@@ -258,6 +307,28 @@ export function App() {
             onChange={(event) => set({ withSalary: event.target.checked })}
           />
           {t.withSalary}
+        </label>
+        <label className="flex items-center gap-2 pb-1.5">
+          <input
+            type="checkbox"
+            checked={onlyStale}
+            onChange={(event) => setOnlyStale(event.target.checked)}
+          />
+          {t.followUp(jobs.filter(stale).length)}
+        </label>
+        <label className="ml-auto grid gap-1 text-mist">
+          {t.order}
+          <select
+            className={`${field} text-ink`}
+            value={order}
+            onChange={(event) => setOrder(event.target.value as Order)}
+          >
+            {ORDERS.filter((by) => by !== "score" || profile).map((by) => (
+              <option key={by} value={by}>
+                {t.orders[by]}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
 

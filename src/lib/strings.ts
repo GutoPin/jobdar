@@ -214,6 +214,22 @@ export const t = {
   withSalary: "Solo con salario",
   exportCsv: "Exportar CSV",
   exportJson: "Exportar JSON",
+  importJson: "Importar JSON",
+  imported: (count: number) =>
+    count === 1 ? "1 oferta importada" : `${count} ofertas importadas`,
+  importFailed: "Ese archivo no es un respaldo de Jobdar. No se cambió nada.",
+  followUp: (count: number) => `Toca dar seguimiento (${count})`,
+  waiting: (days: number) =>
+    days === 0
+      ? "Desde hoy"
+      : `Desde hace ${days} ${days === 1 ? "día" : "días"}`,
+  stale: (days: number) => `Sin novedades hace ${days} días`,
+  order: "Ordenar",
+  orders: {
+    recent: "Más recientes",
+    score: "Mejor puntuación",
+    waiting: "Más tiempo sin novedades",
+  },
   moveTo: "Estado",
   remove: (name: string) => `Quitar ${name}`,
   removeShort: "Quitar",

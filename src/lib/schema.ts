@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STATUSES } from "./board";
 import { SHOW } from "./thread";
 
 // zod's eval probe trips the csp
@@ -28,6 +29,13 @@ export const JobPostSchema = z.object({
   acceptsLatam: z.union([z.boolean(), z.literal("unknown")]).optional(),
   capturedAt: z.string(),
   fromAi: z.array(z.string()).optional(),
+});
+
+export const TrackedJobSchema = JobPostSchema.extend({
+  status: z.enum(STATUSES),
+  statusAt: z.string().optional(),
+  notes: z.string().optional(),
+  updatedAt: z.string(),
 });
 
 export const ProfileSchema = z.object({

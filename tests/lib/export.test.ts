@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toCsv, toJson } from "../../src/lib/export";
+import { fromJson, toCsv, toJson } from "../../src/lib/export";
 import type { TrackedJob } from "../../src/lib/model";
 
 const job = (over: Partial<TrackedJob> = {}): TrackedJob => ({
@@ -33,8 +33,8 @@ const rows = (csv: string) => csv.trimEnd().split("\r\n");
 describe("toCsv", () => {
   it("writes a header and one line per job", () => {
     expect(rows(toCsv([job()]))).toEqual([
-      "company,title,status,remote,locations,timezone,accepts_latam,visa,salary_min,salary_max,currency,period,salary_text,stack,from_ai,notes,url,source,captured_at,updated_at",
-      'Acme,Engineer,applied,remote,"US, Canada",EST,false,false,120000,150000,USD,year,$120k–$150k,"Go, Rust",,Sent CV,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z',
+      "company,title,status,remote,locations,timezone,accepts_latam,visa,salary_min,salary_max,currency,period,salary_text,stack,from_ai,notes,url,source,captured_at,updated_at,status_at",
+      'Acme,Engineer,applied,remote,"US, Canada",EST,false,false,120000,150000,USD,year,$120k–$150k,"Go, Rust",,Sent CV,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z,',
     ]);
   });
 
@@ -51,7 +51,7 @@ describe("toCsv", () => {
       acceptsLatam: "unknown",
     });
     expect(rows(toCsv([bare]))[1]).toBe(
-      ",,applied,remote,,,unknown,,,,,,,,,,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z",
+      ",,applied,remote,,,unknown,,,,,,,,,,https://news.ycombinator.com/item?id=1,hackernews,2026-11-01T10:00:00.000Z,2026-11-02T10:00:00.000Z,",
     );
   });
 
@@ -91,5 +91,20 @@ describe("toJson", () => {
   it("gives back the same jobs when parsed", () => {
     const jobs = [job(), job({ id: "b", notes: undefined })];
     expect(JSON.parse(toJson(jobs))).toEqual(JSON.parse(JSON.stringify(jobs)));
+  });
+});
+
+describe("fromJson", () => {
+  it("reads back what toJson wrote", () => {
+    const jobs = [job(), job({ id: "b", statusAt: "2026-11-02" })];
+    expect(fromJson(toJson(jobs))).toEqual(jobs);
+  });
+
+  it("rejects the whole file when any of it is not a saved post", () => {
+    expect(fromJson("not json")).toBeUndefined();
+    expect(fromJson("{}")).toBeUndefined();
+    expect(fromJson(JSON.stringify([job(), { id: "b" }]))).toBeUndefined();
+    const evil = { ...job(), url: "javascript:alert(1)" };
+    expect(fromJson(JSON.stringify([evil]))).toBeUndefined();
   });
 });

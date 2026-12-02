@@ -9,6 +9,7 @@ import {
   getAi,
   getProfile,
   getView,
+  importJobs,
   removeJob,
   saveAi,
   savedIds,
@@ -53,7 +54,12 @@ describe("saveJob", () => {
   it("stores a new post as saved", async () => {
     await saveJob(post(), "2026-11-01T10:00:05.000Z");
     expect(await allJobs()).toEqual([
-      { ...post(), status: "saved", updatedAt: "2026-11-01T10:00:05.000Z" },
+      {
+        ...post(),
+        status: "saved",
+        statusAt: "2026-11-01T10:00:05.000Z",
+        updatedAt: "2026-11-01T10:00:05.000Z",
+      },
     ]);
   });
 
@@ -75,6 +81,7 @@ describe("saveJob", () => {
         }),
         status: "interview",
         notes: "Call on Friday",
+        statusAt: "2026-11-02T10:00:00.000Z",
         updatedAt: "2026-11-03T10:00:00.000Z",
       },
     ]);
@@ -304,5 +311,46 @@ describe("the posts of a thread", () => {
     const view = { show: "good", fresh: true, dismissed: false } as const;
     await saveView(view);
     expect(await getView()).toEqual(view);
+  });
+});
+
+describe("the date of a status", () => {
+  it("changes with the status and not with the notes", async () => {
+    await saveJob(post(), "2026-11-01");
+    await setStatus("a", "applied", "2026-11-05");
+    await setNotes("a", "hi", "2026-11-09");
+    await setStatus("a", "applied", "2026-11-10");
+    await saveJob(post(), "2026-11-11");
+    expect((await allJobs())[0]).toMatchObject({
+      status: "applied",
+      statusAt: "2026-11-05",
+      notes: "hi",
+    });
+  });
+});
+
+describe("importJobs", () => {
+  const tracked = (id: string, updatedAt: string, notes: string) => ({
+    ...post({ id }),
+    status: "applied" as const,
+    updatedAt,
+    notes,
+  });
+
+  it("adds what is missing and keeps the newer copy of the rest", async () => {
+    await importJobs([
+      tracked("a", "2026-11-05", "mine"),
+      tracked("b", "2026-11-05", "mine"),
+    ]);
+    const count = await importJobs([
+      tracked("a", "2026-11-04", "older"),
+      tracked("b", "2026-11-06", "newer"),
+      tracked("c", "2026-11-01", "only there"),
+    ]);
+    expect(count).toBe(2);
+    const notes = Object.fromEntries(
+      (await allJobs()).map((j) => [j.id, j.notes]),
+    );
+    expect(notes).toEqual({ a: "mine", b: "newer", c: "only there" });
   });
 });

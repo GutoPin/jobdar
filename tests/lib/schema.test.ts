@@ -2,11 +2,12 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import { extractJob } from "../../src/extract";
 import type { StoreRequest } from "../../src/lib/messages";
-import type { JobPost, Profile } from "../../src/lib/model";
+import type { JobPost, Profile, TrackedJob } from "../../src/lib/model";
 import {
   JobPostSchema,
   ProfileSchema,
   StoreRequestSchema,
+  type TrackedJobSchema,
 } from "../../src/lib/schema";
 
 const job = extractJob(
@@ -68,6 +69,14 @@ describe("JobPostSchema", () => {
 
   it("drops fields it does not know", () => {
     expect(JobPostSchema.parse({ ...job, extra: "x" })).toEqual(job);
+  });
+});
+
+describe("TrackedJobSchema", () => {
+  it("has exactly the shape of the TrackedJob type", () => {
+    expectTypeOf<
+      z.infer<typeof TrackedJobSchema>
+    >().toEqualTypeOf<TrackedJob>();
   });
 });
 

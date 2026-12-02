@@ -44,3 +44,31 @@ export function techsOf(jobs: TrackedJob[]): string[] {
     a.localeCompare(b),
   );
 }
+
+const DAY = 86_400_000;
+const FOLLOW_UP = 10;
+
+export function daysWaiting(job: TrackedJob, now: number): number | undefined {
+  if (job.status !== "applied" && job.status !== "interview") return undefined;
+  const days = Math.floor((now - Date.parse(job.statusAt ?? "")) / DAY);
+  return Number.isNaN(days) ? undefined : Math.max(days, 0);
+}
+
+export function isStale(job: TrackedJob, now: number): boolean {
+  return (daysWaiting(job, now) ?? 0) >= FOLLOW_UP;
+}
+
+export const ORDERS = ["recent", "score", "waiting"] as const;
+export type Order = (typeof ORDERS)[number];
+
+export function sortJobs(
+  jobs: TrackedJob[],
+  by: Order,
+  score: (job: TrackedJob) => number,
+): TrackedJob[] {
+  if (by === "recent") return jobs;
+  const since = (job: TrackedJob) => job.statusAt ?? "9";
+  return jobs.toSorted((a, b) =>
+    by === "score" ? score(b) - score(a) : since(a).localeCompare(since(b)),
+  );
+}

@@ -1,4 +1,6 @@
+import { z } from "zod";
 import type { TrackedJob } from "./model";
+import { TrackedJobSchema } from "./schema";
 
 const COLUMNS: [
   name: string,
@@ -24,6 +26,7 @@ const COLUMNS: [
   ["source", (job) => job.source],
   ["captured_at", (job) => job.capturedAt],
   ["updated_at", (job) => job.updatedAt],
+  ["status_at", (job) => job.statusAt],
 ];
 
 function cell(value: string | number | boolean | undefined): string {
@@ -43,4 +46,12 @@ export function toCsv(jobs: TrackedJob[]): string {
 
 export function toJson(jobs: TrackedJob[]): string {
   return JSON.stringify(jobs, null, 2);
+}
+
+export function fromJson(text: string): TrackedJob[] | undefined {
+  try {
+    return z.array(TrackedJobSchema).safeParse(JSON.parse(text)).data;
+  } catch {
+    return undefined;
+  }
 }
