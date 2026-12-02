@@ -1,5 +1,50 @@
 import type { Remote, Salary, Status } from "./model";
 
+/** Places whose Spanish name differs from the one `extract/location.ts` gives. */
+const PLACES: Record<string, string> = {
+  US: "EE. UU.",
+  UK: "Reino Unido",
+  EU: "UE",
+  EEA: "EEE",
+  Americas: "América",
+  "North America": "Norteamérica",
+  "South America": "Sudamérica",
+  Europe: "Europa",
+  Africa: "África",
+  "Middle East": "Medio Oriente",
+  Worldwide: "Todo el mundo",
+  Canada: "Canadá",
+  Mexico: "México",
+  Brazil: "Brasil",
+  Peru: "Perú",
+  Panama: "Panamá",
+  "Dominican Republic": "República Dominicana",
+  Germany: "Alemania",
+  France: "Francia",
+  Spain: "España",
+  Netherlands: "Países Bajos",
+  Belgium: "Bélgica",
+  Ireland: "Irlanda",
+  Poland: "Polonia",
+  Sweden: "Suecia",
+  Norway: "Noruega",
+  Denmark: "Dinamarca",
+  Finland: "Finlandia",
+  Switzerland: "Suiza",
+  Italy: "Italia",
+  Greece: "Grecia",
+  "Czech Republic": "República Checa",
+  Romania: "Rumania",
+  Ukraine: "Ucrania",
+  Turkey: "Turquía",
+  Pakistan: "Pakistán",
+  Philippines: "Filipinas",
+  Singapore: "Singapur",
+  Japan: "Japón",
+  "New Zealand": "Nueva Zelanda",
+  "South Africa": "Sudáfrica",
+};
+
 /** Every text the interface shows. */
 export const t = {
   remote: {
@@ -8,6 +53,7 @@ export const t = {
     onsite: "Presencial",
     unknown: "",
   } satisfies Record<Remote, string>,
+  place: (name: string) => PLACES[name] ?? name,
   only: (places: string) => `Solo ${places}`,
   visa: "Visa",
   noVisa: "Sin visa",

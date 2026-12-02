@@ -26,7 +26,7 @@ describe("labelParts", () => {
       }),
     );
     expect(parts.mode).toBe(t.remote.remote);
-    expect(parts.where).toBe(t.only("US, Canada"));
+    expect(parts.where).toBe("Solo EE. UU., Canadá");
     expect(parts.whereTone).toBe("closed");
   });
 
@@ -34,7 +34,7 @@ describe("labelParts", () => {
     const parts = labelParts(
       job({ remote: "remote", locations: ["LATAM", "EU"], acceptsLatam: true }),
     );
-    expect(parts.where).toBe("LATAM, EU");
+    expect(parts.where).toBe("LATAM, UE");
     expect(parts.whereTone).toBe("open");
   });
 
@@ -43,7 +43,7 @@ describe("labelParts", () => {
       job({ remote: "onsite", locations: ["Germany"], acceptsLatam: false }),
     );
     expect(parts.mode).toBe(t.remote.onsite);
-    expect(parts.where).toBe("Germany");
+    expect(parts.where).toBe("Alemania");
   });
 
   it("leaves blank what the post does not say", () => {
@@ -74,7 +74,7 @@ describe("labelParts", () => {
     const parts = labelParts(
       job({ locations: ["Worldwide"], timezone: "EST" }),
     );
-    expect(parts.where).toBe("Worldwide");
+    expect(parts.where).toBe("Todo el mundo");
     expect(parts.timezone).toBe("EST");
   });
 
@@ -124,7 +124,7 @@ describe("what the AI filled in", () => {
   it("is marked in the detail, row by row", () => {
     const rows = new Map(detailRows(filled));
     expect(rows.get(t.fields.salary)).toBe(`$120k (USD, al año) ${t.ai.tag}`);
-    expect(rows.get(t.fields.locations)).toBe(`US ${t.ai.tag}`);
+    expect(rows.get(t.fields.locations)).toBe(`EE. UU. ${t.ai.tag}`);
     expect(rows.get(t.fields.timezone)).toBe(`EST ${t.ai.tag}`);
     expect(rows.get(t.fields.acceptsLatam)).toBe(`${t.no} ${t.ai.tag}`);
     expect(rows.get(t.fields.remote)).toBe(t.remote.remote);
@@ -165,7 +165,7 @@ describe("detailRows", () => {
     );
     expect(Object.fromEntries(rows)).toEqual({
       [t.fields.remote]: t.remote.remote,
-      [t.fields.locations]: "US",
+      [t.fields.locations]: "EE. UU.",
       [t.fields.timezone]: "EST",
       [t.fields.acceptsLatam]: t.no,
       [t.fields.salary]: `$55 - $75/hr (USD, ${t.period.hour})`,
@@ -272,5 +272,18 @@ describe("detailRows with a profile", () => {
       "20 de 100 · 2/3 de tu stack · no acepta LATAM",
     ]);
     expect(detailRows(job(), parts)).toHaveLength(detailRows(job()).length + 1);
+  });
+});
+
+describe("place names", () => {
+  it("are shown in Spanish, in the reasons too", () => {
+    const reasons: Match["reasons"] = [
+      { about: "location", fit: "yes", latam: false },
+    ];
+    expect(matchParts({ score: 80, reasons }, "Peru").reasons[0]?.text).toBe(
+      "acepta Perú",
+    );
+    const rows = detailRows(job({ locations: ["Brazil", "Worldwide"] }));
+    expect(rows).toContainEqual(["Ubicación", "Brasil, Todo el mundo"]);
   });
 });

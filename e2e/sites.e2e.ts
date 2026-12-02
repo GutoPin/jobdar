@@ -64,7 +64,7 @@ test("labels a Greenhouse job and saves it under its clean address", async ({
   const label = page.locator("[data-jobdar] .strip");
   await expect(label).toHaveCount(1);
   await expect(label.locator(".mode")).toHaveText("Remoto");
-  await expect(label.locator(".where")).toHaveText("Solo Canada, US");
+  await expect(label.locator(".where")).toHaveText("Solo Canadá, EE. UU.");
   await expect(label.locator(".salary")).toHaveText("$115,200 - $162,000 USD");
   await expect(label.locator(".stack")).toHaveText(
     "Rust, ClickHouse, NATS, Rails, Ruby, Kafka+3",
@@ -216,7 +216,7 @@ test("labels an Ashby job once the page has drawn it, and follows it", async ({
   const label = page.locator("[data-jobdar] .strip");
   await expect(label).toHaveCount(1, { timeout: 1500 });
   await expect(label.locator(".mode")).toHaveText("Remoto");
-  await expect(label.locator(".where")).toHaveText("Worldwide");
+  await expect(label.locator(".where")).toHaveText("Todo el mundo");
   await expect(label.locator(".stack")).toHaveText("PostgreSQL, Python, GCP");
   const first = await page.locator("[data-jobdar]").getAttribute("data-jobdar");
 

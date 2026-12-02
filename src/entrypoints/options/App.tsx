@@ -96,9 +96,13 @@ export function App() {
             onChange={(event) => set({ country: event.target.value })}
           >
             <option value="">{t.profile.chooseCountry}</option>
-            {COUNTRIES.map((country) => (
-              <option key={country}>{country}</option>
-            ))}
+            {COUNTRIES.map((country) => ({ country, name: t.place(country) }))
+              .sort((a, b) => a.name.localeCompare(b.name, "es"))
+              .map(({ country, name }) => (
+                <option key={country} value={country}>
+                  {name}
+                </option>
+              ))}
           </select>
         </label>
 

@@ -193,7 +193,8 @@ rest real: the message to the content script, the rendering and the save.
 
 ### Interface texts live in `src/lib/strings.ts`, in Spanish
 
-One file to review and, later, to translate.
+One file to review and, later, to translate. Place names are translated only when shown: saved
+posts and exports keep the names the extractors give.
 
 ## Phase 3 · Saving and the board
 

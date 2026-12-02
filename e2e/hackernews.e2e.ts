@@ -11,20 +11,20 @@ test("labels every job post of a Who is hiring thread", async ({ context }) => {
   // each label sits inside the comment it describes
   const first = page.locator("tr.comtr", { hasText: "Plainstats" }).first();
   await expect(first.locator(".strip .mode")).toHaveText("Remoto");
-  await expect(first.locator(".strip .where")).toHaveText("Worldwide");
+  await expect(first.locator(".strip .where")).toHaveText("Todo el mundo");
   await expect(first.locator(".strip .salary")).toHaveText("€5,000/month");
   await expect(first.locator(".strip .stack")).toHaveText(
     "Elasticsearch, ClickHouse, Ansible, OpenTofu, Docker, Grafana+2",
   );
 
   const usOnly = labels.nth(5);
-  await expect(usOnly.locator(".where")).toHaveText("Solo US");
+  await expect(usOnly.locator(".where")).toHaveText("Solo EE. UU.");
   await expect(usOnly.locator(".where")).toHaveAttribute("data-tone", "closed");
   await expect(usOnly.locator(".salary")).toHaveText("$180k–$200k");
 
   const hybrid = labels.nth(11);
   await expect(hybrid.locator(".mode")).toHaveText("Híbrido");
-  await expect(hybrid.locator(".where")).toHaveText("Switzerland");
+  await expect(hybrid.locator(".where")).toHaveText("Suiza");
   await expect(hybrid.locator(".salary")).toHaveText("From CHF 9,236/month");
 
   // a comment with nothing to extract still gets its Save button

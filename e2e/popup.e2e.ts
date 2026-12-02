@@ -29,7 +29,7 @@ test("the popup shows the selected post and saves it", async ({
     popup.getByText("Founding Staff / Principal Engineer"),
   ).toBeVisible();
   await expect(row(popup, "Modalidad")).toHaveText("Remoto");
-  await expect(row(popup, "Ubicación")).toHaveText("Worldwide");
+  await expect(row(popup, "Ubicación")).toHaveText("Todo el mundo");
   await expect(row(popup, "Zona horaria")).toHaveText("Berlin timezone");
   await expect(row(popup, "Acepta LATAM")).toHaveText("Sí");
   await expect(row(popup, "Salario")).toHaveText("€120k-€200k (EUR, al año)");

@@ -26,7 +26,7 @@ const byAi = (job: JobPost, field: string) =>
 
 /** The short texts of the label. Empty string where the post says nothing. */
 export function labelParts(job: JobPost): LabelParts {
-  const places = job.locations.join(", ");
+  const places = job.locations.map(t.place).join(", ");
   const closed = job.acceptsLatam === false;
   return {
     mode: t.remote[job.remote],
@@ -84,9 +84,9 @@ function words(reason: Reason, country: string): Words {
     case "location":
       if (reason.fit === "unknown") return { text: t.reason.noPlace };
       return reason.fit === "yes"
-        ? toned(t.reason.accepts(country), "open")
+        ? toned(t.reason.accepts(t.place(country)), "open")
         : toned(
-            t.reason.rejects(reason.latam ? t.reason.latam : country),
+            t.reason.rejects(reason.latam ? t.reason.latam : t.place(country)),
             "closed",
           );
     case "salary":
@@ -127,7 +127,10 @@ export function detailRows(
     value && byAi(job, field) ? `${value} ${t.ai.tag}` : value;
   const rows: [string, string][] = [
     [t.fields.remote, from("remote", t.remote[job.remote])],
-    [t.fields.locations, from("locations", job.locations.join(", "))],
+    [
+      t.fields.locations,
+      from("locations", job.locations.map(t.place).join(", ")),
+    ],
     [t.fields.timezone, from("locations", job.timezone ?? "")],
     [t.fields.acceptsLatam, from("locations", yesNo(job.acceptsLatam))],
     [
