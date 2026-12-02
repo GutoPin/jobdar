@@ -156,15 +156,6 @@ describe("extractLocation: who can apply", () => {
     });
   });
 
-  it("knows no cities, so a bare city gives no limit", () => {
-    expect(
-      extractLocation("Acme | Founding Engineer | Berlin | ONSITE", "onsite"),
-    ).toEqual({
-      locations: [],
-      acceptsLatam: "unknown",
-    });
-  });
-
   it("finds limits stated in the body", () => {
     expect(
       extractLocation(
@@ -235,7 +226,7 @@ describe("extractLocation: who can apply", () => {
       extractLocation(
         "Acme | Global Demo Engineer | San Francisco, California | Onsite",
       ),
-    ).toEqual({ locations: [], acceptsLatam: "unknown" });
+    ).toEqual({ locations: ["US"], acceptsLatam: false });
   });
 });
 
@@ -279,11 +270,52 @@ describe("extractLocation: time zone", () => {
     ],
     ["Acme | REMOTE (worldwide, any timezone)", undefined, ["Worldwide"]],
     ["Acme | Remote | Full-time", undefined, []],
+    ["Acme | Remote | Middle Eastern timezones", undefined, []],
   ];
 
   it.each(cases)("%s", (text, timezone, locations) => {
     const found = extractLocation(text);
     expect(found.timezone).toBe(timezone);
     expect(found.locations).toEqual(locations);
+  });
+});
+
+describe("extractLocation: cities and states", () => {
+  const cases: [text: string, locations: string[], acceptsLatam: Latam][] = [
+    // an office: the city says which country it is in
+    ["Acme | Engineer | ONSITE | San Francisco", ["US"], false],
+    ["Acme | Engineer | Jersey City, NJ | ONSITE", ["US"], false],
+    ["Acme | Engineer | Boise, Idaho | HYBRID", ["US"], false],
+    ["Acme | Engineer | Toronto, CA | Hybrid", ["Canada"], false],
+    ["Acme | Engineer | Bangalore, IN | Onsite", ["India"], false],
+    ["Acme | Engineer | ONSITE | Bogotá", ["Colombia"], true],
+    ["Acme | Engineer | Mexico City | Hybrid", ["Mexico"], true],
+    ["Acme | Engineer | New Mexico | Onsite", ["US"], false],
+    [
+      "Acme | Engineer | ONSITE (Canada or Buffalo, NY)",
+      ["Canada", "US"],
+      false,
+    ],
+    // a remote role: the city may only be where the company is
+    ["Acme | Engineer | New York / Toronto | Remote", [], "unknown"],
+    ["Acme | Engineer | Berlin, Germany | REMOTE", [], "unknown"],
+    ["Acme | Engineer | Remote or San Francisco", [], "unknown"],
+    ["Acme | NYC or REMOTE (US, Europe)", ["US", "Europe"], false],
+    ["Acme | Berlin | REMOTE (Worldwide)", ["Worldwide"], true],
+    // a limit in the text beats the city in the header
+    ["Acme | Engineer | Lima, Perú | Onsite", ["Peru"], true],
+    ["Acme | NYC | Remote\nYou must be based in Canada.", ["Canada"], false],
+    ["Acme | Remote\nCandidates must reside in Texas.", ["US"], false],
+    // not a place here
+    ["Boston Scientific | Engineer | Berlin | ONSITE", ["Germany"], false],
+    ["Acme | Remote\nOur founders met in Paris.", [], "unknown"],
+    ["Acme | Elixir, Phoenix | Remote", [], "unknown"],
+    ["Acme | Engineer, OR Designer | Remote", [], "unknown"],
+  ];
+
+  it.each(cases)("%s", (text, locations, acceptsLatam) => {
+    const found = extractLocation(text);
+    expect(found.locations).toEqual(locations);
+    expect(found.acceptsLatam).toBe(acceptsLatam);
   });
 });

@@ -1,7 +1,21 @@
 import type { JobPost, Profile, Remote, Salary } from "../lib/model";
+import { RATES } from "./rates";
+import { hoursApart } from "./timezone";
 
-/** How much each question weighs. They add up to 100. */
-export const WEIGHTS = { stack: 40, location: 25, remote: 20, salary: 15 };
+/**
+ * How much each question weighs. The first four add up to 100; the time zone
+ * comes on top, for the posts that name one.
+ */
+export const WEIGHTS = {
+  stack: 40,
+  location: 25,
+  remote: 20,
+  salary: 15,
+  timezone: 10,
+};
+
+/** Hours between two people that still leave them half a day together. */
+const OVERLAP = 4;
 
 /**
  * Ceiling for a post that rules the candidate out: it does not hire where
@@ -19,7 +33,8 @@ export type Reason =
   /** `latam`: the post leaves out all of Latin America, not just one country */
   | { about: "location"; fit: Fit; latam: boolean }
   /** `stated`: the post names a salary, even if it cannot be compared */
-  | { about: "salary"; fit: Fit; stated: boolean };
+  | { about: "salary"; fit: Fit; stated: boolean; converted?: true }
+  | { about: "timezone"; fit: Fit; hours: number };
 
 export interface Match {
   /** 0 to 100 */
@@ -108,17 +123,32 @@ function locationFit(job: JobPost, country: string): Fit {
 // rough on purpose: a year of full-time work, the way salary sites convert
 const PER_YEAR = { year: 1, month: 12, hour: 2080 };
 
-function salaryFit(salary: Salary | undefined, wanted: Salary): Fit {
-  // no exchange rates: they would need a network call or go stale
-  if (!salary || salary.currency !== wanted.currency) return "unknown";
-  const yearly = (amount: number, { period }: Salary) =>
-    amount * PER_YEAR[period];
-  const want = yearly(wanted.min ?? wanted.max ?? 0, wanted);
-  if (salary.max !== undefined) {
-    return yearly(salary.max, salary) >= want ? "yes" : "no";
-  }
-  // "from 50k" says where pay starts, not where it stops
-  return yearly(salary.min ?? 0, salary) >= want ? "yes" : "unknown";
+/** How far a converted amount has to be from the minimum to say anything. */
+const STALE = 0.1;
+
+function salaryFit(
+  salary: Salary | undefined,
+  wanted: Salary,
+): { fit: Fit; converted?: true } {
+  if (!salary) return { fit: "unknown" };
+  const same = salary.currency === wanted.currency;
+  const from = RATES[salary.currency];
+  const to = RATES[wanted.currency];
+  if (!same && !(from && to)) return { fit: "unknown" };
+  const rate = same ? 1 : (to ?? 1) / (from ?? 1);
+  const margin = same ? 0 : STALE;
+  const want = (wanted.min ?? wanted.max ?? 0) * PER_YEAR[wanted.period];
+  const pay = (salary.max ?? salary.min ?? 0) * PER_YEAR[salary.period] * rate;
+  const fit: Fit =
+    pay >= want * (1 + margin)
+      ? "yes"
+      : // "from 50k" says where pay starts, not where it stops
+        salary.max !== undefined && pay < want * (1 - margin)
+        ? "no"
+        : "unknown";
+  // a conversion that says nothing is "close" only if the top is known
+  const open = fit === "unknown" && salary.max === undefined;
+  return same || open ? { fit } : { fit, converted: true };
 }
 
 /**
@@ -174,9 +204,20 @@ export function scoreJob(job: JobPost, profile: Profile): Match {
   if (location === "no") ruledOut = true;
 
   if (profile.minSalary) {
-    const fit = salaryFit(job.salary, profile.minSalary);
-    add(WEIGHTS.salary, VALUE[fit]);
-    reasons.push({ about: "salary", fit, stated: job.salary !== undefined });
+    const pay = salaryFit(job.salary, profile.minSalary);
+    add(WEIGHTS.salary, VALUE[pay.fit]);
+    reasons.push({
+      about: "salary",
+      stated: job.salary !== undefined,
+      ...pay,
+    });
+  }
+
+  const hours = job.timezone && hoursApart(job.timezone, profile.timezone);
+  if (typeof hours === "number") {
+    const fit: Fit = hours <= OVERLAP ? "yes" : "no";
+    add(WEIGHTS.timezone, VALUE[fit]);
+    reasons.push({ about: "timezone", fit, hours });
   }
 
   const score = Math.round((100 * points) / total);

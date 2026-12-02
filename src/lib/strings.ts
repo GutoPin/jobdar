@@ -1,4 +1,10 @@
+import { RATES_DATE } from "../match/rates";
 import type { Remote, Salary, Status } from "./model";
+
+const RATES_DAY = new Date(RATES_DATE).toLocaleDateString("es", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
 
 /** Places whose Spanish name differs from the one `extract/location.ts` gives. */
 const PLACES: Record<string, string> = {
@@ -99,7 +105,13 @@ export const t = {
     noPlace: "no dice desde dónde contratan",
     pays: "paga tu mínimo",
     paysLess: "paga menos de tu mínimo",
-    otherSalary: "salario en otra moneda o sin tope",
+    paysClose: "paga cerca de tu mínimo",
+    otherSalary: "el salario no se puede comparar",
+    convertedHint: `Convertido con el tipo de cambio del ${RATES_DAY}. Es aproximado.`,
+    hours: (hours: number) =>
+      hours === 0
+        ? "tu zona horaria"
+        : `a ${hours.toLocaleString("es")} h de tu zona`,
     noSalary: "no dice salario",
   },
   noProfile: "Completa tu perfil para ver qué tan bien encaja cada oferta",
@@ -119,9 +131,10 @@ export const t = {
     chooseCountry: "Elige un país",
     remoteOnly: "Solo me interesa el trabajo remoto",
     timezone: "Zona horaria",
-    timezoneHint: "Se guarda con tu perfil. La puntuación todavía no la usa.",
+    timezoneHint:
+      "Cuenta en las ofertas que piden un horario. Hasta 4 horas de diferencia encaja.",
     salary: "Salario mínimo (opcional)",
-    salaryHint: "Solo se compara con ofertas que pagan en la misma moneda.",
+    salaryHint: `Otras monedas se convierten con el tipo de cambio del ${RATES_DAY}. ARS, CLP, COP y PEN solo se comparan consigo mismas.`,
     amount: "Monto",
     currency: "Moneda",
     period: "Período",

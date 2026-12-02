@@ -124,8 +124,8 @@ test("one click sends one post, and what comes back is marked", async ({
   await thread.goto(HIRING);
   const labels = thread.locator("[data-jobdar]");
   await expect(labels).toHaveCount(16);
-  // offered only where the heuristics left something open: 9 of the 16
-  await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(9);
+  // offered only where the heuristics left something open: 7 of the 16
+  await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(7);
   await expect(labels.nth(5).locator(".ai")).toHaveCount(0);
   // showing the button sends nothing
   expect(requests).toHaveLength(0);
@@ -146,7 +146,7 @@ test("one click sends one post, and what comes back is marked", async ({
   await expect(tidepool.locator(".mode small")).toHaveCount(0);
   // asked once: the offer is gone from this label and stays on the others
   await expect(tidepool.locator(".ai")).toHaveCount(0);
-  await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(8);
+  await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(6);
 
   expect(requests).toHaveLength(1);
   const [request] = requests;

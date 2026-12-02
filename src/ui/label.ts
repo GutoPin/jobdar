@@ -91,14 +91,22 @@ function words(reason: Reason, country: string): Words {
           );
     case "salary":
       if (reason.fit === "unknown") {
+        if (reason.converted) {
+          return { text: t.reason.paysClose, hint: t.reason.convertedHint };
+        }
         return {
           text: reason.stated ? t.reason.otherSalary : t.reason.noSalary,
         };
       }
-      return toned(
-        reason.fit === "yes" ? t.reason.pays : t.reason.paysLess,
-        TONE[reason.fit],
-      );
+      return {
+        ...toned(
+          reason.fit === "yes" ? t.reason.pays : t.reason.paysLess,
+          TONE[reason.fit],
+        ),
+        ...(reason.converted && { hint: t.reason.convertedHint }),
+      };
+    case "timezone":
+      return toned(t.reason.hours(reason.hours), TONE[reason.fit]);
   }
 }
 

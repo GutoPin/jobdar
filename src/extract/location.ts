@@ -1,4 +1,5 @@
 import type { Remote } from "../lib/model";
+import { CITIES, US_STATE } from "./cities";
 import { extractRemote } from "./remote";
 
 export interface LocationInfo {
@@ -16,9 +17,12 @@ interface Place {
   upper?: boolean;
   /** a place a candidate in Latin America is inside of */
   latam?: boolean;
+  /** a city or a US state: it says where an office is, seldom who may apply */
+  city?: boolean;
 }
 
-const word = (text: string) => String.raw`\b${text}\b`;
+// not \b at the end: it does not see the "ú" of "Perú" as a letter
+const word = (text: string) => String.raw`\b(?:${text})(?![\wÀ-ÿ])`;
 const country = (name: string, alt = name): Place => ({
   name,
   source: word(alt),
@@ -30,7 +34,7 @@ const latam = (name: string, alt = name): Place => ({
 });
 
 // order matters where one name starts like another ("Asia-Pacific", "Asia")
-const PLACES: Place[] = [
+const COUNTRIES: Place[] = [
   { name: "US", source: String.raw`\bU\.S\.(?:A\.?)?|\bUSA?\b`, upper: true },
   country("US", "United States(?: of America)?"),
   { name: "UK", source: String.raw`\bU\.K\.|\bUK\b`, upper: true },
@@ -106,6 +110,19 @@ const PLACES: Place[] = [
   country("South Africa"),
 ];
 
+// cities go first: "Mexico City" and "New Mexico" both hold "Mexico". The code
+// after one ("Toronto, CA") belongs to it and is no place of its own.
+const PLACES: Place[] = [
+  ...Object.entries(CITIES).map(([name, names]) => ({
+    name,
+    source: String.raw`${word(names)}(?:,? [A-Z]{2}\b)?`,
+    latam: COUNTRIES.some((place) => place.name === name && place.latam),
+    city: true,
+  })),
+  { name: "US", source: US_STATE, upper: true, city: true },
+  ...COUNTRIES,
+];
+
 const PLACE = new RegExp(PLACES.map((p) => `(${p.source})`).join("|"), "gi");
 
 interface Found {
@@ -113,6 +130,7 @@ interface Found {
   start: number;
   end: number;
   latam: boolean;
+  city: boolean;
 }
 
 function findPlaces(text: string, base = 0): Found[] {
@@ -121,11 +139,13 @@ function findPlaces(text: string, base = 0): Found[] {
     const place = PLACES[match.slice(1).findIndex((g) => g !== undefined)];
     if (!place) continue;
     if (place.upper && match[0] !== match[0].toUpperCase()) continue;
+    if (place.city && /^\p{Ll}/u.test(match[0])) continue;
     found.push({
       name: place.name,
       start: base + match.index,
       end: base + match.index + match[0].length,
       latam: place.latam === true,
+      city: place.city === true,
     });
   }
   return found;
@@ -188,7 +208,7 @@ const TIMEZONES = [
   String.raw`\b${OFFSET}(?:\s?(?:to|through|[-–])\s?${OFFSET})?`,
   String.raw`\b(?:${ZONE})\s?(?:±|\+\/-|\+-)\s?\d{1,2}\s?(?:hours?|hrs?|h)?\b`,
   String.raw`\b(?:(?:US|U\.S\.)\s)?(?:${AREA})(?:\s?(?:\/|or|and|to)\s?(?:${AREA}))*\s(?:Standard\s|Daylight\s)?[Tt]ime\b`,
-  String.raw`\b(?!(?:${NOT_A_PLACE})\b)[A-Z][A-Za-z.]*(?:\s?\/\s?[A-Z][A-Za-z.]*)?\s(?:[Tt]ime\s?[Zz]ones?|TIME\s?ZONES?)\b`,
+  String.raw`(?<!Middle\s)\b(?!(?:${NOT_A_PLACE})\b)[A-Z][A-Za-z.]*(?:\s?\/\s?[A-Z][A-Za-z.]*)?\s(?:[Tt]ime\s?[Zz]ones?|TIME\s?ZONES?)\b`,
   String.raw`\b[PMCE]T\s?(?:to|[-–/])\s?[PMCE]T\b`,
   // "US/EST hours": the country names the clock, not where you must live
   String.raw`\b(?:US|U\.S\.|UK|EU)\s?\/\s?(?:${ZONE})\b`,
@@ -265,7 +285,8 @@ export function extractLocation(
       field,
     );
     if (index > 0 && places.length > 0 && ONLY_SEPARATORS.test(leftover)) {
-      found.push(...places);
+      // "Berlin, Germany" is one place, and it is as weak as its city
+      if (!places.some((place) => place.city)) found.push(...places);
     }
     offset += field.length + 1;
   }
@@ -274,13 +295,19 @@ export function extractLocation(
   // "worldwide", so that word there belongs to a title: "Global Demo Engineer"
   if (remote === "onsite" || remote === "hybrid") {
     found.push(
-      ...findPlaces(firstLine).filter(({ name }) => name !== "Worldwide"),
+      ...findPlaces(firstLine)
+        .filter(({ name }) => name !== "Worldwide")
+        // the first field is the company: "Boston Scientific"
+        .filter((place) => !place.city || place.start > firstLine.indexOf("|"))
+        .map((place) => ({ ...place, city: false })),
     );
   }
 
   for (const phrase of masked.matchAll(REQUIREMENT)) {
     const from = phrase.index + phrase[0].length;
-    found.push(...placesAfter(masked.slice(from, from + 80), from));
+    // "must reside in Texas": here a state or a city is a limit like any other
+    const places = placesAfter(masked.slice(from, from + 80), from);
+    found.push(...places.map((place) => ({ ...place, city: false })));
   }
 
   for (const place of findPlaces(masked)) {
@@ -295,8 +322,10 @@ export function extractLocation(
   // The header is where a post, or a job board's own location field, says
   // where the role is. When it names a place, the body cannot widen it: a
   // company's standard paragraph ("we hire globally") is not about this role.
-  const inHeader = found.filter((place) => place.start < firstLineEnd);
-  const stated = inHeader.length > 0 ? inHeader : found;
+  // A city next to "remote" may only be where the company is: no limit.
+  const limits = found.filter((place) => !place.city);
+  const inHeader = limits.filter((place) => place.start < firstLineEnd);
+  const stated = inHeader.length > 0 ? inHeader : limits;
   const byPosition = stated.sort((a, b) => a.start - b.start);
   const locations = [...new Set(byPosition.map((p) => p.name))];
   const acceptsLatam = byPosition.some((p) => p.latam)

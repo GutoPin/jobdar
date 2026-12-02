@@ -88,10 +88,9 @@ export const POSTS: PostFixture[] = [
         raw: "€100–140k",
       },
       remote: "onsite",
-      // Berlin is a city, and the extractor knows countries and regions only
-      locations: [],
+      locations: ["Germany"],
       visa: true,
-      acceptsLatam: "unknown",
+      acceptsLatam: false,
     },
   },
   {
@@ -192,9 +191,8 @@ export const POSTS: PostFixture[] = [
         raw: "$156,750 - $215,000",
       },
       remote: "onsite",
-      // "Jersey City, NJ" names a city and a state, not a country
-      locations: [],
-      acceptsLatam: "unknown",
+      locations: ["US"],
+      acceptsLatam: false,
     },
   },
   {

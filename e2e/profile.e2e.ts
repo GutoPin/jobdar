@@ -60,7 +60,7 @@ test("a saved profile puts a score and its reasons on every label", async ({
   const worldwide = labels.nth(0);
   await expect(worldwide.locator(".score")).toHaveText("58");
   await expect(worldwide.locator(".reasons")).toHaveText(
-    "1/8 de tu stack · remoto · acepta Argentina · salario en otra moneda o sin tope",
+    "1/8 de tu stack · remoto · acepta Argentina · paga cerca de tu mínimo",
   );
   const usOnly = labels.nth(5);
   await expect(usOnly.locator(".score")).toHaveText("20");
@@ -72,7 +72,7 @@ test("a saved profile puts a score and its reasons on every label", async ({
     "no acepta LATAM",
   );
   const anywhere = labels.nth(14);
-  await expect(anywhere.locator(".score")).toHaveText("80");
+  await expect(anywhere.locator(".score")).toHaveText("82");
   await expect(anywhere.locator(".score")).toHaveAttribute("data-tone", "open");
 
   // the popup spells the same thing out

@@ -245,12 +245,30 @@ describe("matchParts", () => {
         { about: "salary", fit: "no", stated: true },
         { about: "salary", fit: "unknown", stated: true },
         { about: "salary", fit: "unknown", stated: false },
+        { about: "salary", fit: "yes", stated: true, converted: true },
+        { about: "salary", fit: "unknown", stated: true, converted: true },
       ]),
     ).toEqual([
       { text: t.reason.pays, tone: "open" },
       { text: t.reason.paysLess, tone: "closed" },
       { text: t.reason.otherSalary },
       { text: t.reason.noSalary },
+      { text: t.reason.pays, tone: "open", hint: t.reason.convertedHint },
+      { text: "paga cerca de tu mínimo", hint: t.reason.convertedHint },
+    ]);
+  });
+
+  it("says how far the post's time zone is", () => {
+    expect(
+      words([
+        { about: "timezone", fit: "yes", hours: 0 },
+        { about: "timezone", fit: "yes", hours: 2 },
+        { about: "timezone", fit: "no", hours: 10.5 },
+      ]),
+    ).toEqual([
+      { text: "tu zona horaria", tone: "open" },
+      { text: "a 2 h de tu zona", tone: "open" },
+      { text: "a 10,5 h de tu zona", tone: "closed" },
     ]);
   });
 });
