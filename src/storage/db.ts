@@ -1,11 +1,20 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
 import { type AiSettings, keepFilled } from "../lib/ai";
 import type { JobPost, Profile, Status, TrackedJob } from "../lib/model";
+import type { View } from "../lib/thread";
+
+interface Seen {
+  id: string;
+  firstSeen: string;
+  dismissed?: boolean;
+}
 
 export const db = new Dexie("jobdar") as Dexie & {
   jobs: EntityTable<TrackedJob, "id">;
   profile: Table<Profile, string>;
   settings: Table<AiSettings, string>;
+  seen: EntityTable<Seen, "id">;
+  view: Table<View, string>;
 };
 
 // never edit old versions
@@ -14,6 +23,7 @@ db.version(1).stores({ jobs: "id" });
 db.version(2).stores({ profile: "" });
 
 db.version(3).stores({ settings: "" });
+db.version(4).stores({ seen: "id, firstSeen", view: "" });
 
 const ME = "me";
 const AI = "ai";
@@ -69,4 +79,47 @@ export async function removeJob(id: string) {
 
 export async function setNotes(id: string, notes: string, now: string) {
   await db.jobs.update(id, { notes, updatedAt: now });
+}
+
+const HOUR = 3_600_000;
+const before = (now: string, ms: number) =>
+  new Date(Date.parse(now) - ms).toISOString();
+
+export function visit(ids: string[], now: string) {
+  return db.transaction("rw", db.seen, async () => {
+    await db.seen
+      .where("firstSeen")
+      .below(before(now, 120 * 24 * HOUR))
+      .delete();
+    const known = (await db.seen.bulkGet(ids)).filter(
+      (row) => row !== undefined,
+    );
+    const have = new Set(known.map((row) => row.id));
+    const added = [...new Set(ids)].filter((id) => !have.has(id));
+    await db.seen.bulkAdd(added.map((id) => ({ id, firstSeen: now })));
+
+    // new for 12 hours, the first batch never is
+    const since = before(now, 12 * HOUR);
+    const first = known.map((row) => row.firstSeen).sort()[0];
+    const recent = known.filter(
+      (row) => row.firstSeen > since && row.firstSeen !== first,
+    );
+    return {
+      fresh: first ? [...recent.map((row) => row.id), ...added] : [],
+      dismissed: known.filter((row) => row.dismissed).map((row) => row.id),
+    };
+  });
+}
+
+export async function dismiss(id: string, dismissed: boolean, now: string) {
+  const row = await db.seen.get(id);
+  await db.seen.put({ firstSeen: now, ...row, id, dismissed });
+}
+
+export async function getView(): Promise<View | undefined> {
+  return db.view.get(ME);
+}
+
+export async function saveView(view: View): Promise<void> {
+  await db.view.put(view, ME);
 }

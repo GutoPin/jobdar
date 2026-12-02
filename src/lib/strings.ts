@@ -63,6 +63,25 @@ export const t = {
   noVisa: "Sin visa",
   labelName: "Resumen de la oferta, por Jobdar",
 
+  thread: {
+    name: "Filtro de Jobdar",
+    show: "Mostrar",
+    showing: {
+      all: "Todas",
+      possible: "Las que no me descartan",
+      accepts: (country: string) => `Las que aceptan ${country}`,
+      good: "Puntuación de 70 o más",
+    },
+    noProfile: "Completa tu perfil desde el ícono de Jobdar para usarlo",
+    search: "Contiene",
+    fresh: (count: number) => `Solo nuevas (${count})`,
+    dismissed: (count: number) => `Ver descartadas (${count})`,
+    count: (shown: number, total: number) => `${shown} de ${total} ofertas`,
+    isNew: "Nueva",
+    dismiss: "Descartar",
+    restore: "Recuperar",
+  },
+
   noPost:
     "Abre una oferta en Greenhouse, Lever o Ashby, o un hilo «Who is hiring?» de Hacker News.",
   noTitle: "Oferta sin título",

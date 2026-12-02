@@ -1,5 +1,6 @@
 import type { JobPost } from "../lib/model";
 import { t } from "../lib/strings";
+import { GOOD } from "../lib/thread";
 import { CAP, type Fit, type Match, type Reason } from "../match/score";
 
 export type Tone = "open" | "closed";
@@ -49,7 +50,6 @@ export interface MatchParts {
   reasons: { text: string; tone?: Tone; hint?: string }[];
 }
 
-const GOOD = 70;
 const TONE: Record<Fit, Tone | undefined> = {
   yes: "open",
   no: "closed",

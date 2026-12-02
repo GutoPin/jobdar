@@ -5,15 +5,19 @@ import type { JobPost, Profile } from "../../src/lib/model";
 import {
   allJobs,
   db,
+  dismiss,
   getAi,
   getProfile,
+  getView,
   removeJob,
   saveAi,
   savedIds,
   saveJob,
   saveProfile,
+  saveView,
   setNotes,
   setStatus,
+  visit,
 } from "../../src/storage/db";
 
 const post = (over: Partial<JobPost> = {}): JobPost => ({
@@ -38,6 +42,8 @@ const me: Profile = {
 };
 
 beforeEach(async () => {
+  await db.seen.clear();
+  await db.view.clear();
   await db.jobs.clear();
   await db.profile.clear();
   await db.settings.clear();
@@ -214,7 +220,7 @@ describe("a database from before the AI settings existed", () => {
     old.close();
 
     await db.open();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     expect(await allJobs()).toEqual([saved]);
     expect(await getProfile()).toEqual(me);
     expect(await getAi()).toBeUndefined();
@@ -237,10 +243,66 @@ describe("a database from before the profile existed", () => {
     old.close();
 
     await db.open();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     expect(await allJobs()).toEqual([saved]);
     expect(await getProfile()).toBeUndefined();
     await saveProfile(me);
     expect(await getProfile()).toEqual(me);
+  });
+});
+
+describe("the posts of a thread", () => {
+  const day = (n: number, hour = 10) =>
+    `2026-11-${String(n).padStart(2, "0")}T${hour}:00:00.000Z`;
+
+  it("are not new on the first visit", async () => {
+    expect(await visit(["a", "b"], day(1))).toEqual({
+      fresh: [],
+      dismissed: [],
+    });
+  });
+
+  it("are new when they were not there before, and for the rest of the day", async () => {
+    await visit(["a", "b"], day(1));
+    expect((await visit(["a", "b", "c"], day(2))).fresh).toEqual(["c"]);
+    expect((await visit(["a", "b", "c"], day(2, 15))).fresh).toEqual(["c"]);
+    expect((await visit(["a", "b", "c"], day(3))).fresh).toEqual([]);
+  });
+
+  it("are new on a second visit the same day", async () => {
+    await visit(["a", "b"], day(1));
+    expect((await visit(["a", "b", "c"], day(1, 18))).fresh).toEqual(["c"]);
+    expect((await visit(["a", "b", "c"], day(2, 10))).fresh).toEqual([]);
+  });
+
+  it("are not new on a reload of the first visit", async () => {
+    await visit(["a", "b"], day(1));
+    expect((await visit(["a", "b"], day(1, 11))).fresh).toEqual([]);
+  });
+
+  it("does not take another thread's visit for this one's", async () => {
+    await visit(["x"], day(1));
+    expect((await visit(["a", "b"], day(2))).fresh).toEqual([]);
+  });
+
+  it("stay dismissed until brought back", async () => {
+    await visit(["a", "b"], day(1));
+    await dismiss("a", true, day(1));
+    expect((await visit(["a", "b"], day(2))).dismissed).toEqual(["a"]);
+    await dismiss("a", false, day(2));
+    expect((await visit(["a", "b"], day(2))).dismissed).toEqual([]);
+  });
+
+  it("are forgotten after four months", async () => {
+    await visit(["a"], "2026-06-01T10:00:00.000Z");
+    await visit(["b"], day(1));
+    expect(await db.seen.toCollection().primaryKeys()).toEqual(["b"]);
+  });
+
+  it("keeps the last filter", async () => {
+    expect(await getView()).toBeUndefined();
+    const view = { show: "good", fresh: true, dismissed: false } as const;
+    await saveView(view);
+    expect(await getView()).toEqual(view);
   });
 });

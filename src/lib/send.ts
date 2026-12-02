@@ -1,12 +1,16 @@
 import { browser } from "wxt/browser";
 import type { StoreRequest } from "./messages";
 import type { JobPost, Profile } from "./model";
+import type { View } from "./thread";
 
 async function ask(request: StoreRequest): Promise<{
   ids?: string[];
   profile?: Profile | null;
   enabled?: boolean;
   job?: JobPost;
+  fresh?: string[];
+  dismissed?: string[];
+  view?: View | null;
 }> {
   const answer = await browser.runtime.sendMessage(request);
   if (!answer || answer.error) throw new Error(answer?.error ?? "no answer");
@@ -19,6 +23,19 @@ export async function sendSave(job: JobPost): Promise<void> {
 
 export async function sendSaved(ids: string[]): Promise<string[]> {
   return (await ask({ type: "jobdar/saved", ids })).ids ?? [];
+}
+
+export async function sendVisit(ids: string[]) {
+  const { fresh, dismissed, view } = await ask({ type: "jobdar/visit", ids });
+  return { fresh: fresh ?? [], dismissed: dismissed ?? [], view };
+}
+
+export async function sendDismiss(id: string, dismissed: boolean) {
+  await ask({ type: "jobdar/dismiss", id, dismissed });
+}
+
+export async function sendView(view: View) {
+  await ask({ type: "jobdar/view", view });
 }
 
 export async function sendProfile(): Promise<Profile | null> {

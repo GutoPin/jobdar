@@ -155,3 +155,79 @@
     display: none;
   }
 }
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-left: 4px solid #14304a;
+  background: #eef2f4;
+  color: #14304a;
+  font:
+    12px / 1.4 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.bar select,
+.bar input[type="search"] {
+  padding: 2px 6px;
+  border: 1px solid #cfd8de;
+  border-radius: 3px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.bar select:disabled {
+  color: #5b6b79;
+}
+
+.bar :focus-visible {
+  outline: 2px solid #0b7a6e;
+  outline-offset: 2px;
+}
+
+.bar input[type="checkbox"] {
+  margin: 0;
+  accent-color: #14304a;
+}
+
+.bar .count {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.bar p {
+  flex-basis: 100%;
+  margin: 0;
+  color: #5b6b79;
+}
+
+.strip .fresh {
+  color: #0b7a6e;
+  font-weight: 600;
+}
+
+.strip .dismiss {
+  border-color: transparent;
+  font-weight: 400;
+}
+
+:host([data-jobdar-bar]) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}

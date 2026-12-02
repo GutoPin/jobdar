@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useEffect, useReducer, useState } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";
@@ -11,8 +11,9 @@ import { extractJob } from "../../extract";
 import { missing } from "../../lib/ai";
 import type { SelectedRequest } from "../../lib/messages";
 import type { JobPost } from "../../lib/model";
-import { sendFill } from "../../lib/send";
+import { sendDismiss, sendFill, sendView, sendVisit } from "../../lib/send";
 import { t } from "../../lib/strings";
+import { NO_VIEW, shows, type View } from "../../lib/thread";
 import { scoreJob } from "../../match/score";
 import { AiButton, useAi } from "../../ui/AiButton";
 import { JobLabel } from "../../ui/JobLabel";
@@ -20,6 +21,7 @@ import { matchParts } from "../../ui/label";
 import css from "../../ui/label.css?inline";
 import { useProfile } from "../../ui/profile";
 import { SaveButton, useSaved } from "../../ui/SaveButton";
+import { ThreadBar } from "../../ui/ThreadBar";
 
 const GRACE = 3000;
 // stop fighting pages that remove it
@@ -30,35 +32,112 @@ interface Labelled {
   text: string;
   host: HTMLElement;
   mount: HTMLElement;
+  rows: HTMLElement[];
 }
 
-function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
+function useThread(ids: string[], on: boolean) {
+  const [view, setView] = useState(NO_VIEW);
+  const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
+
+  useEffect(() => {
+    if (!on) return;
+    sendVisit(ids).then(
+      (visit) => {
+        setFresh(new Set(visit.fresh));
+        setDismissed(new Set(visit.dismissed));
+        if (visit.view) setView(visit.view);
+      },
+      () => {},
+    );
+  }, [ids, on]);
+
+  return {
+    view,
+    fresh,
+    dismissed,
+    change: (next: View) => {
+      setView(next);
+      sendView(next).catch(() => {});
+    },
+    dismiss: async (id: string, gone: boolean) => {
+      await sendDismiss(id, gone);
+      setDismissed((before) => {
+        const next = new Set(before);
+        if (gone) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    },
+  };
+}
+
+function Labels({
+  labelled,
+  ids,
+  bar,
+}: {
+  labelled: Labelled[];
+  ids: string[];
+  bar: HTMLElement | undefined;
+}) {
   const [saved, save] = useSaved(ids);
   const profile = useProfile();
   const aiOn = useAi();
+  const thread = useThread(ids, bar !== undefined);
+  const [query, setQuery] = useState("");
   const [, redraw] = useReducer((count: number) => count + 1, 0);
 
-  return labelled.map((entry) => {
+  const posts = labelled.map((entry) => {
+    const { id } = entry.job;
+    const match = profile ? scoreJob(entry.job, profile) : undefined;
+    const fresh = thread.fresh.has(id);
+    const dismissed = thread.dismissed.has(id);
+    const shown =
+      !bar ||
+      shows({ text: entry.text, match, fresh, dismissed }, thread.view, query);
+    return { entry, match, fresh, dismissed, shown };
+  });
+
+  useEffect(() => {
+    for (const { entry, shown } of posts) {
+      for (const row of entry.rows) row.hidden = !shown;
+    }
+  });
+
+  const labels = posts.map(({ entry, match, fresh, dismissed }, index) => {
     const { job, mount } = entry;
     const fill = async () => {
       entry.job = await sendFill(job, entry.text);
       if (saved.has(job.id)) await save(entry.job);
       redraw();
     };
+    const dismiss = async () => {
+      // the button is about to hide, hand the focus on
+      const next = posts.slice(index + 1).find((post) => post.shown);
+      await thread.dismiss(job.id, !dismissed).catch(() => {});
+      if (!dismissed && !thread.view.dismissed) {
+        next?.entry.mount.querySelector<HTMLElement>(".dismiss")?.focus();
+      }
+    };
     return createPortal(
       <JobLabel
         job={job}
         match={
-          profile
-            ? matchParts(scoreJob(job, profile), profile.country)
-            : undefined
+          match && profile ? matchParts(match, profile.country) : undefined
         }
       >
+        {fresh && <span className="fresh">{t.thread.isNew}</span>}
         {aiOn && !job.fromAi && missing(job).length > 0 && (
           <AiButton onFill={fill} />
         )}
         {job.fromAi?.length === 0 && (
           <span className="asked">{t.ai.nothing}</span>
+        )}
+        {bar && (
+          <button type="button" className="dismiss" onClick={dismiss}>
+            {dismissed ? t.thread.restore : t.thread.dismiss}
+          </button>
         )}
         <SaveButton saved={saved.has(job.id)} onSave={() => save(job)} />
       </JobLabel>,
@@ -66,6 +145,36 @@ function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
       job.id,
     );
   });
+
+  return (
+    <>
+      {bar &&
+        createPortal(
+          <ThreadBar
+            view={thread.view}
+            onView={thread.change}
+            query={query}
+            onQuery={setQuery}
+            country={profile?.country}
+            shown={posts.filter((post) => post.shown).length}
+            total={posts.length}
+            fresh={posts.filter((post) => post.fresh).length}
+            dismissed={posts.filter((post) => post.dismissed).length}
+          />,
+          bar,
+        )}
+      {labels}
+    </>
+  );
+}
+
+function shadow(): { host: HTMLElement; mount: HTMLElement } {
+  const host = document.createElement("div");
+  const style = document.createElement("style");
+  style.textContent = css;
+  const mount = document.createElement("div");
+  host.attachShadow({ mode: "open" }).append(style, mount);
+  return { host, mount };
 }
 
 export default defineContentScript({
@@ -87,6 +196,7 @@ export default defineContentScript({
     let address = "";
     let settled = !adapter.dynamic;
     let moves = 0;
+    let bar: HTMLElement | undefined;
 
     const select = (entry: Labelled) => {
       selected?.host.removeAttribute("data-selected");
@@ -94,21 +204,22 @@ export default defineContentScript({
       selected = entry;
     };
 
-    const label = ({ element: _, text, ...page }: FoundPost): Labelled => {
+    const label = ({
+      element: _,
+      rows = [],
+      text,
+      ...page
+    }: FoundPost): Labelled => {
       const job = extractJob(text, {
         ...page,
         source: adapter.source,
         capturedAt: new Date().toISOString(),
       });
 
-      const host = document.createElement("div");
+      const { host, mount } = shadow();
       host.dataset.jobdar = job.id;
-      const style = document.createElement("style");
-      style.textContent = css;
-      const mount = document.createElement("div");
-      host.attachShadow({ mode: "open" }).append(style, mount);
 
-      const entry = { job, text, host, mount };
+      const entry = { job, text, host, mount, rows };
       host.addEventListener("click", () => select(entry));
       host.addEventListener("focusin", () => select(entry));
       return entry;
@@ -160,8 +271,19 @@ export default defineContentScript({
       }
       if (selected && !next.includes(selected)) selected = undefined;
       labelled = next;
+      const tree = next.length > 0 ? adapter.bar?.(document) : undefined;
+      if (tree && !bar) {
+        const { host, mount } = shadow();
+        host.dataset.jobdarBar = "";
+        tree.before(host);
+        bar = mount;
+      }
       root.render(
-        <Labels labelled={next} ids={next.map(({ job }) => job.id)} />,
+        <Labels
+          labelled={next}
+          ids={next.map(({ job }) => job.id)}
+          bar={bar}
+        />,
       );
     };
 

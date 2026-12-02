@@ -4,6 +4,7 @@ export interface FoundPost {
   url: string;
   company?: string;
   title?: string;
+  rows?: HTMLElement[];
 }
 
 export interface SiteAdapter {
@@ -12,4 +13,5 @@ export interface SiteAdapter {
   dynamic?: boolean;
   matches(url: URL, doc: Document): boolean;
   posts(doc: Document, url: URL): FoundPost[];
+  bar?(doc: Document): Element | null;
 }

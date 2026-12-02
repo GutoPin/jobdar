@@ -27,7 +27,7 @@ test("labels every job post of a Who is hiring thread", async ({ context }) => {
 
   const bare = labels.nth(15);
   await expect(bare.getByRole("button", { name: "Guardar" })).toBeVisible();
-  await expect(bare).toHaveText("Guardar");
+  await expect(bare).toHaveText("DescartarGuardar");
 
   await expect(
     page.locator("tr.comtr", { hasText: "open to contractors" }).first(),

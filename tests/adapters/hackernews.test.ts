@@ -158,3 +158,24 @@ describe("parseHeader", () => {
     expect(parseHeader("x".repeat(200)).title).toHaveLength(80);
   });
 });
+
+describe("hackernews adapter: rows", () => {
+  it("gives each post its replies and no one else's", () => {
+    const doc = parse(page);
+    const posts = hackernews.posts(doc, thread);
+    const rows = posts.flatMap((post) => post.rows ?? []);
+    expect(new Set(rows).size).toBe(rows.length);
+    for (const { element, rows: [first, ...replies] = [] } of posts) {
+      expect(first?.contains(element)).toBe(true);
+      for (const row of replies) {
+        const top = row.querySelector("td.ind")?.getAttribute("indent") === "0";
+        expect(top && row.querySelector(".commtext")).toBeFalsy();
+      }
+    }
+    // dead comments go with the post above
+    expect(rows).toHaveLength(doc.querySelectorAll("tr.comtr").length);
+    expect(posts.filter((post) => (post.rows?.length ?? 0) > 1)).not.toEqual(
+      [],
+    );
+  });
+});

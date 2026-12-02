@@ -22,7 +22,7 @@ export const NO_FILTERS: Filters = {
   withSalary: false,
 };
 
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function filterJobs(jobs: TrackedJob[], filters: Filters): TrackedJob[] {

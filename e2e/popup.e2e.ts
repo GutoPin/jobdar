@@ -43,7 +43,11 @@ test("the popup shows the selected post and saves it", async ({
   await expect(popup.getByRole("button", { name: "Guardada" })).toBeVisible();
   await popup.close();
 
-  await thread.locator("[data-jobdar]").nth(1).getByRole("button").focus();
+  await thread
+    .locator("[data-jobdar]")
+    .nth(1)
+    .getByRole("button", { name: "Guardar" })
+    .focus();
   popup = await openPopupOver(thread, context, extension);
   await expect(popup.getByRole("heading", { level: 1 })).toHaveText(
     "Brokenbox",
@@ -56,7 +60,10 @@ test("the popup shows the selected post and saves it", async ({
   await expect(board.getByRole("article")).toHaveText(/Gatecheck/);
   await thread.reload();
   await expect(
-    thread.locator("[data-jobdar]").nth(12).getByRole("button"),
+    thread
+      .locator("[data-jobdar]")
+      .nth(12)
+      .getByRole("button", { name: "Guardada" }),
   ).toHaveText("Guardada");
 });
 

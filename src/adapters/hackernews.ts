@@ -43,20 +43,28 @@ export const hackernews: SiteAdapter = {
 
   posts(doc) {
     const found: FoundPost[] = [];
-    for (const row of doc.querySelectorAll("tr.comtr")) {
+    let rows: HTMLElement[] = [];
+    for (const row of doc.querySelectorAll<HTMLElement>("tr.comtr")) {
       // indent 0 = top level
-      if (row.querySelector("td.ind")?.getAttribute("indent") !== "0") continue;
+      const top = row.querySelector("td.ind")?.getAttribute("indent") === "0";
       // dead comments have no text
       const element = row.querySelector(".commtext");
-      if (!element || !row.id) continue;
+      if (!top || !element || !row.id) {
+        rows.push(row);
+        continue;
+      }
+      rows = [row];
       const text = textOf(element).trim();
       found.push({
         element,
         text,
         url: `https://news.ycombinator.com/item?id=${row.id}`,
+        rows,
         ...parseHeader(text.split("\n", 1)[0] ?? ""),
       });
     }
     return found;
   },
+
+  bar: (doc) => doc.querySelector("table.comment-tree"),
 };

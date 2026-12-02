@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SHOW } from "./thread";
 
 // zod's eval probe trips the csp
 z.config({ jitless: true });
@@ -44,9 +45,27 @@ export const AiAnswerSchema = z.object({
 });
 export type AiAnswer = z.infer<typeof AiAnswerSchema>;
 
+export const ViewSchema = z.object({
+  show: z.enum(SHOW),
+  fresh: z.boolean(),
+  dismissed: z.boolean(),
+});
+
+const Id = z.string().min(1).max(64);
+
 export const StoreRequestSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("jobdar/save"), job: JobPostSchema }),
   z.object({ type: z.literal("jobdar/saved"), ids: z.array(z.string()) }),
+  z.object({
+    type: z.literal("jobdar/visit"),
+    ids: z.array(Id).max(5000),
+  }),
+  z.object({
+    type: z.literal("jobdar/dismiss"),
+    id: Id,
+    dismissed: z.boolean(),
+  }),
+  z.object({ type: z.literal("jobdar/view"), view: ViewSchema }),
   z.object({ type: z.literal("jobdar/profile") }),
   z.object({ type: z.literal("jobdar/ai") }),
   z.object({

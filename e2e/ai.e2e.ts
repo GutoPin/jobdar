@@ -74,7 +74,11 @@ test("with the AI off nothing is offered and nothing is sent", async ({
   await expect(thread.locator("[data-jobdar]")).toHaveCount(16);
   await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(0);
 
-  await thread.locator("[data-jobdar]").nth(7).getByRole("button").click();
+  await thread
+    .locator("[data-jobdar]")
+    .nth(7)
+    .getByRole("button", { name: "Guardar" })
+    .click();
   const popup = await openPopupOver(thread, context, extension);
   await expect(popup.getByRole("heading", { level: 1 })).toBeVisible();
   const board = await context.newPage();

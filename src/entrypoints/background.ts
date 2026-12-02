@@ -4,7 +4,16 @@ import { fillJob } from "../lib/claude";
 import { hasConsent } from "../lib/consent";
 import type { StoreRequest } from "../lib/messages";
 import { StoreRequestSchema } from "../lib/schema";
-import { getAi, getProfile, savedIds, saveJob } from "../storage/db";
+import {
+  dismiss,
+  getAi,
+  getProfile,
+  getView,
+  savedIds,
+  saveJob,
+  saveView,
+  visit,
+} from "../storage/db";
 
 async function allowedAi() {
   return (await hasConsent()) ? getAi() : undefined;
@@ -17,6 +26,17 @@ async function answer(request: StoreRequest) {
       return { ok: true };
     case "jobdar/saved":
       return { ids: await savedIds(request.ids) };
+    case "jobdar/visit":
+      return {
+        ...(await visit(request.ids, new Date().toISOString())),
+        view: (await getView()) ?? null,
+      };
+    case "jobdar/dismiss":
+      await dismiss(request.id, request.dismissed, new Date().toISOString());
+      return { ok: true };
+    case "jobdar/view":
+      await saveView(request.view);
+      return { ok: true };
     case "jobdar/profile":
       // messages drop undefined
       return { profile: (await getProfile()) ?? null };
