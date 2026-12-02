@@ -8,7 +8,6 @@ test("a saved profile puts a score and its reasons on every label", async ({
   await thread.goto(HIRING);
   const labels = thread.locator("[data-jobdar]");
   await expect(labels).toHaveCount(16);
-  // no profile, no score
   await expect(thread.locator("[data-jobdar] .score")).toHaveCount(0);
   await expect(thread.locator("[data-jobdar] .reasons")).toHaveCount(0);
   let popup = await openPopupOver(thread, context, extension);
@@ -20,7 +19,6 @@ test("a saved profile puts a score and its reasons on every label", async ({
   const profile = await context.newPage();
   await profile.goto(`${extension}/options.html`);
   const form = profile.getByRole("form", { name: "Tu perfil" });
-  // nothing can be saved without a country
   await profile.getByRole("button", { name: "Guardar perfil" }).click();
   await expect(form.getByRole("status")).toBeEmpty();
 
@@ -41,7 +39,6 @@ test("a saved profile puts a score and its reasons on every label", async ({
   await profile.getByRole("button", { name: "Guardar perfil" }).click();
   await expect(form.getByRole("status")).toHaveText(/Perfil guardado/);
 
-  // it is still there after closing the page
   await profile.reload();
   await expect(profile.getByLabel("Tu stack")).toHaveValue(
     "TypeScript, React, Node.js, PostgreSQL, Python, AWS",
@@ -56,7 +53,6 @@ test("a saved profile puts a score and its reasons on every label", async ({
   await expect(profile.getByLabel("Moneda")).toHaveValue("USD");
 
   await thread.reload();
-  // the same scores the unit tests reach by hand for these posts
   const worldwide = labels.nth(0);
   await expect(worldwide.locator(".score")).toHaveText("58");
   await expect(worldwide.locator(".reasons")).toHaveText(
@@ -75,7 +71,6 @@ test("a saved profile puts a score and its reasons on every label", async ({
   await expect(anywhere.locator(".score")).toHaveText("82");
   await expect(anywhere.locator(".score")).toHaveAttribute("data-tone", "open");
 
-  // the popup spells the same thing out
   await usOnly.click();
   popup = await openPopupOver(thread, context, extension);
   await expect(
@@ -87,7 +82,6 @@ test("a saved profile puts a score and its reasons on every label", async ({
     popup.getByRole("link", { name: "Editar mi perfil" }),
   ).toHaveAttribute("href", `${extension}/options.html`);
 
-  // and the board says the same as the label
   await usOnly.getByRole("button", { name: "Guardar" }).click();
   await expect(usOnly.getByRole("button", { name: "Guardada" })).toBeVisible();
   const board = await context.newPage();

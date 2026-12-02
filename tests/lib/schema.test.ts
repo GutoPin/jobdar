@@ -101,7 +101,6 @@ describe("StoreRequestSchema", () => {
   });
 
   it("refuses to send a text no job post is as long as", () => {
-    // the text comes from a web page, and every character of it is paid for
     const request = { type: "jobdar/fill", job, text: "x".repeat(60_001) };
     expect(StoreRequestSchema.safeParse(request).success).toBe(false);
     expect(StoreRequestSchema.safeParse({ ...request, text: "" }).success).toBe(

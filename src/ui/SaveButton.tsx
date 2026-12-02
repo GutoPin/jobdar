@@ -3,12 +3,10 @@ import type { JobPost } from "../lib/model";
 import { sendSave, sendSaved } from "../lib/send";
 import { t } from "../lib/strings";
 
-/** Which of these posts are saved, and a function that saves one. */
 export function useSaved(ids: string[]) {
   const [saved, setSaved] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
-    // if this fails the buttons just say "Guardar"; saving again is harmless
     sendSaved(ids).then(
       (found) => setSaved(new Set(found)),
       () => {},

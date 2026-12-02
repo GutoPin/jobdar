@@ -6,7 +6,6 @@ const RATES_DAY = new Date(RATES_DATE).toLocaleDateString("es", {
   timeZone: "UTC",
 });
 
-/** Places whose Spanish name differs from the one `extract/location.ts` gives. */
 const PLACES: Record<string, string> = {
   US: "EE. UU.",
   UK: "Reino Unido",
@@ -51,7 +50,6 @@ const PLACES: Record<string, string> = {
   "South Africa": "Sudáfrica",
 };
 
-/** Every text the interface shows. */
 export const t = {
   remote: {
     remote: "Remoto",

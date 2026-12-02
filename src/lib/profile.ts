@@ -3,20 +3,16 @@ import type { Profile, Salary } from "./model";
 
 const BY_NAME = new Map(TECH_NAMES.map((name) => [name.toLowerCase(), name]));
 
-/** The profile as the form holds it: every field a text or a tick. */
 export interface ProfileForm {
-  /** technologies as typed, separated by commas or lines */
   stack: string;
   country: string;
   timezone: string;
   remoteOnly: boolean;
-  /** minimum salary; empty for none */
   amount: string;
   currency: string;
   period: Salary["period"];
 }
 
-/** What the form shows: the saved profile, or an empty one in this time zone. */
 export function toForm(
   profile: Profile | undefined,
   timezone: string,
@@ -33,11 +29,6 @@ export function toForm(
   };
 }
 
-/**
- * The profile a form describes. Technologies are read with the same
- * dictionary the posts are read with, so "ts" and "TypeScript" are one name
- * and a match is possible; `unknown` lists what the dictionary does not have.
- */
 export function fromForm(form: ProfileForm): {
   profile: Profile;
   unknown: string[];
@@ -46,9 +37,7 @@ export function fromForm(form: ProfileForm): {
   const unknown: string[] = [];
   for (const typed of form.stack.split(/[,\n]/)) {
     const word = typed.trim();
-    // In a post a short name counts only in its own case or inside a list
-    // ("Go", "TS", "R"), so that "go" stays a verb. Here every word is a
-    // technology: its name in any case, or else an alias in any case.
+    // try other cases: go, ts, r
     const names = BY_NAME.has(word.toLowerCase())
       ? [BY_NAME.get(word.toLowerCase()) ?? ""]
       : ([

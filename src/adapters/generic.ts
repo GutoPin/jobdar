@@ -4,7 +4,6 @@ import type { FoundPost } from "./types";
 const text = (value: unknown) =>
   typeof value === "string" ? clean(value) : undefined;
 
-/** The schema.org JobPosting a page publishes for search engines, if any. */
 function jobPosting(doc: Document): Record<string, unknown> | undefined {
   for (const script of doc.querySelectorAll(
     'script[type="application/ld+json"]',
@@ -16,16 +15,11 @@ function jobPosting(doc: Document): Record<string, unknown> | undefined {
         .find((item) => item?.["@type"] === "JobPosting");
       if (found) return found;
     } catch {
-      // not valid JSON: some other script's business
+      // not json, skip
     }
   }
 }
 
-/**
- * Reads a job page without knowing the site. It is the fallback for when a
- * site changes its markup and its adapter finds nothing: the label says less,
- * but it is still there.
- */
 export const generic = {
   posts(doc: Document, url: URL): FoundPost[] {
     const link = url.origin + url.pathname.replace(/\/$/, "");
@@ -37,7 +31,6 @@ export const generic = {
     const posting = jobPosting(doc);
     const described = posting && text(posting.description);
     if (posting && described) {
-      // written for search engines: no menus, cookie banners or forms in it
       const body = blockText(
         new DOMParser().parseFromString(described, "text/html").body,
       );

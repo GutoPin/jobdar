@@ -5,12 +5,10 @@ export interface Salary {
   max?: number;
   currency: string;
   period: "year" | "month" | "hour";
-  /** original text, shown as written */
   raw: string;
 }
 
 export interface JobPost {
-  /** hash of url + title */
   id: string;
   url: string;
   source: string;
@@ -19,17 +17,12 @@ export interface JobPost {
   stack: string[];
   salary?: Salary;
   remote: Remote;
-  /** countries or regions the post limits the role to */
   locations: string[];
   timezone?: string;
   visa?: boolean;
   acceptsLatam?: boolean | "unknown";
-  /** ISO date */
   capturedAt: string;
-  /**
-   * Which fields the AI filled in: "salary", "remote", "locations". Missing
-   * when the AI was never asked about this post; empty when it found nothing.
-   */
+  // [] = asked, nothing found
   fromAi?: string[];
 }
 

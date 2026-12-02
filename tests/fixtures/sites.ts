@@ -1,17 +1,10 @@
 import type { PostFixture } from "./posts";
 
-/**
- * One real job page per site, saved from a browser after it finished drawing,
- * with scripts, styles and images removed and the company renamed. As with the
- * Hacker News posts, each expected value was written by reading the page
- * before the adapter and the extractors ran on it.
- */
+// expected values read by hand, pages anonymised
 export interface SiteFixture extends Omit<PostFixture, "file"> {
-  /** address the page is served at in tests, with nothing after the path */
   url: string;
   company: string;
   title: string;
-  /** the header line the adapter builds from the page's own fields */
   firstLine: string;
 }
 
@@ -72,9 +65,7 @@ export const LEVER: SiteFixture = {
       period: "year",
       raw: "132,948.00–189,927.00 USD",
     },
-    // the page's own field says Remote; the body asks for some days in person
     remote: "remote",
-    // New York and Toronto are cities, and the extractor knows countries only
     locations: [],
     acceptsLatam: "unknown",
   },
@@ -89,7 +80,6 @@ export const ASHBY: SiteFixture = {
     "Lakebed | AI Platform Engineer | Remote, Global | Full time | Business Operations",
   expected: {
     stack: ["PostgreSQL", "Python", "GCP"],
-    // "$1B raised" and "$500M Series F" are funding
     salary: undefined,
     remote: "remote",
     locations: ["Worldwide"],

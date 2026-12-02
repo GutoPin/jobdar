@@ -21,17 +21,14 @@ test("saves posts, moves them on the board and exports them", async ({
     column("Guardada").getByRole("link", { name: "Plainstats" }),
   ).toHaveAttribute("href", "https://news.ycombinator.com/item?id=90000001");
 
-  // a post saved in another tab shows up without reloading the board
   await labels.nth(1).getByRole("button", { name: "Guardar" }).click();
   await expect(column("Guardada").getByRole("article")).toHaveCount(2);
 
-  // with the mouse
   const plainstats = board
     .getByRole("article")
     .filter({ hasText: "Plainstats" });
   await plainstats.locator("[draggable=true]").dragTo(column("Postulé"));
   await expect(column("Postulé").getByRole("article")).toHaveText(/Plainstats/);
-  // with the keyboard
   const brokenbox = board.getByRole("article").filter({ hasText: "Brokenbox" });
   await brokenbox.getByLabel("Estado").selectOption({ label: "Entrevista" });
   await expect(column("Entrevista").getByRole("article")).toHaveText(
@@ -41,7 +38,6 @@ test("saves posts, moves them on the board and exports them", async ({
 
   await plainstats.getByLabel("Notas").fill("Escribir el viernes, =1+1");
 
-  // saving the same post again must not undo any of this
   await labels.nth(0).getByRole("button", { name: "Guardada" }).click();
 
   await board.reload();
@@ -53,7 +49,6 @@ test("saves posts, moves them on the board and exports them", async ({
     "Escribir el viernes, =1+1",
   );
 
-  // filters
   await board.getByLabel("Tecnología").selectOption("Django");
   await expect(board.getByRole("article")).toHaveCount(1);
   await expect(board.getByRole("article")).toHaveText(/Brokenbox/);
@@ -104,7 +99,6 @@ test("saves posts, moves them on the board and exports them", async ({
     },
   ]);
 
-  // removing asks first, because the notes go with the post
   const broken = board.getByRole("article").filter({ hasText: "Brokenbox" });
   board.once("dialog", (dialog) => dialog.dismiss());
   await broken.getByRole("button", { name: "Quitar Brokenbox" }).click();
@@ -113,7 +107,6 @@ test("saves posts, moves them on the board and exports them", async ({
   await broken.getByRole("button", { name: "Quitar Brokenbox" }).click();
   await expect(broken).toHaveCount(0);
 
-  // the thread remembers what is saved after a reload
   await thread.reload();
   await expect(labels.getByRole("button", { name: "Guardada" })).toHaveCount(1);
   await expect(labels.getByRole("button", { name: "Guardar" })).toHaveCount(15);

@@ -28,13 +28,11 @@ const COLUMNS: [
 
 function cell(value: string | number | boolean | undefined): string {
   if (typeof value !== "string") return String(value ?? "");
-  // A spreadsheet runs a cell that starts like this as a formula, and the text
-  // comes from a web page. The apostrophe makes it plain text again.
+  // formula injection
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
-/** One line per job, in the format of RFC 4180. */
 export function toCsv(jobs: TrackedJob[]): string {
   const lines = [
     COLUMNS.map(([name]) => name),

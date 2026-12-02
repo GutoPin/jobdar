@@ -3,12 +3,10 @@ import type { BrowserContext, Request, Route } from "@playwright/test";
 import type { browser } from "wxt/browser";
 import { expect, HIRING, openPopupOver, test } from "./extension";
 
-// the extension API, as the extension's pages see it
 declare const chrome: typeof browser;
 
 const KEY = "sk-ant-test-key";
 
-/** What the API sends back for a finished message. */
 const reply = (answer: object) => ({
   status: 200,
   contentType: "application/json",
@@ -25,7 +23,6 @@ const reply = (answer: object) => ({
 });
 const NOTHING = { salary: null, remote: null, location: null };
 
-/** Stands in for the API: records each request and answers with `next()`. */
 async function fakeApi(context: BrowserContext, next: () => object) {
   const requests: Request[] = [];
   await context.route("https://api.anthropic.com/**", (route: Route) => {
@@ -39,7 +36,6 @@ async function switchAiOn(context: BrowserContext, extension: string) {
   const options = await context.newPage();
   await options.goto(`${extension}/options.html`);
   const form = options.getByRole("form", { name: "IA opcional" });
-  // off until the user says otherwise
   await expect(
     form.getByLabel("Usar IA para completar lo que falte"),
   ).not.toBeChecked();
@@ -51,7 +47,6 @@ async function switchAiOn(context: BrowserContext, extension: string) {
 }
 
 test("the script that runs inside web pages holds no API client", () => {
-  // the key and the code that uses it stay in the background
   for (const build of ["chrome-mv3", "firefox-mv3"]) {
     const script = readFileSync(
       new URL(
@@ -79,7 +74,6 @@ test("with the AI off nothing is offered and nothing is sent", async ({
   await expect(thread.locator("[data-jobdar]")).toHaveCount(16);
   await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(0);
 
-  // everything else the extension does, done once
   await thread.locator("[data-jobdar]").nth(7).getByRole("button").click();
   const popup = await openPopupOver(thread, context, extension);
   await expect(popup.getByRole("heading", { level: 1 })).toBeVisible();
@@ -87,7 +81,6 @@ test("with the AI off nothing is offered and nothing is sent", async ({
   await board.goto(`${extension}/dashboard.html`);
   await expect(board.getByRole("article")).toHaveCount(1);
 
-  // a key that is saved but not switched on changes nothing
   const options = await context.newPage();
   await options.goto(`${extension}/options.html`);
   const form = options.getByRole("form", { name: "IA opcional" });
@@ -113,7 +106,6 @@ test("one click sends one post, and what comes back is marked", async ({
     }),
   );
   const options = await switchAiOn(context, extension);
-  // a page of the extension learns that the AI is on, and never the key
   expect(
     await options.evaluate(() =>
       chrome.runtime.sendMessage({ type: "jobdar/ai" }),
@@ -124,13 +116,10 @@ test("one click sends one post, and what comes back is marked", async ({
   await thread.goto(HIRING);
   const labels = thread.locator("[data-jobdar]");
   await expect(labels).toHaveCount(16);
-  // offered only where the heuristics left something open: 7 of the 16
   await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(7);
   await expect(labels.nth(5).locator(".ai")).toHaveCount(0);
-  // showing the button sends nothing
   expect(requests).toHaveLength(0);
 
-  // Tidepool Games: remote, LATAM and EU, no salary
   const tidepool = labels.nth(7);
   await expect(tidepool.locator(".salary")).toBeEmpty();
   await tidepool.getByRole("button", { name: "Completar con IA" }).click();
@@ -141,10 +130,8 @@ test("one click sends one post, and what comes back is marked", async ({
     "title",
     "Completado con IA",
   );
-  // the post said remote itself: the model's "On-site" is not used
   await expect(tidepool.locator(".mode")).toHaveText("Remoto");
   await expect(tidepool.locator(".mode small")).toHaveCount(0);
-  // asked once: the offer is gone from this label and stays on the others
   await expect(tidepool.locator(".ai")).toHaveCount(0);
   await expect(thread.locator("[data-jobdar] .ai")).toHaveCount(6);
 
@@ -156,12 +143,10 @@ test("one click sends one post, and what comes back is marked", async ({
   expect(body.messages).toHaveLength(1);
   const sent: string = body.messages[0].content;
   expect(sent.startsWith("Tidepool Games |")).toBe(true);
-  // its neighbours in the thread stay where they are
   expect(sent).not.toContain("Northbeam");
   expect(sent).not.toContain("Meridian");
   expect(JSON.stringify(body)).not.toContain(KEY);
 
-  // the popup and the board say where the salary came from
   await tidepool.click();
   const popup = await openPopupOver(thread, context, extension);
   await expect(
@@ -186,7 +171,6 @@ test("a post saved before asking is saved again with the answer", async ({
   await switchAiOn(context, extension);
   const thread = await context.newPage();
   await thread.goto(HIRING);
-  // Opalo: hybrid in Belgium, no salary
   const opalo = thread.locator("[data-jobdar]").nth(4);
   await opalo.getByRole("button", { name: "Guardar" }).click();
   await expect(opalo.getByRole("button", { name: "Guardada" })).toBeVisible();
@@ -196,7 +180,6 @@ test("a post saved before asking is saved again with the answer", async ({
   await expect(board.getByRole("article").locator(".salary")).toBeEmpty();
 
   await opalo.getByRole("button", { name: "Completar con IA" }).click();
-  // the board is open in another tab and follows the database
   await expect(board.getByRole("article").locator(".salary")).toHaveText(
     "(IA)€60,000 - €75,000 EUR per year",
   );

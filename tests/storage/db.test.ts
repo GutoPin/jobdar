@@ -223,7 +223,6 @@ describe("a database from before the AI settings existed", () => {
 
 describe("a database from before the profile existed", () => {
   it("keeps its saved posts and gains room for a profile", async () => {
-    // what a browser that installed the first version has on disk
     db.close();
     await Dexie.delete("jobdar");
     const old = new Dexie("jobdar");

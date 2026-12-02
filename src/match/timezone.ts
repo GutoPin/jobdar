@@ -1,4 +1,4 @@
-/** Hours from UTC, winter time. "IST" is left out: India, Israel or Ireland. */
+// winter offsets, ist is ambiguous
 const OFFSETS: Record<string, number> = {
   PT: -8,
   PST: -8,
@@ -32,11 +32,9 @@ const AREAS: [RegExp, low: number, high: number][] = [
   [/\b(?:LATAM|Americas) time ?zones?/i, -8, -3],
 ];
 
-// a fixed winter day, so the answer does not change with the calendar; it can
-// be an hour off in summer, which is less than the margin in score.ts
+// fixed day, dst ignored
 const DAY = new Date("2026-01-15T12:00:00Z");
 
-/** Hours from UTC of "America/Lima"; undefined when there is no such zone. */
 function offsetOf(zone: string): number | undefined {
   try {
     const name = new Intl.DateTimeFormat("en", {
@@ -50,12 +48,11 @@ function offsetOf(zone: string): number | undefined {
     const size = Number(hours ?? 0) + Number(minutes ?? 0) / 60;
     return sign === "-" ? -size : size;
   } catch {
-    // an unknown name throws
+    // unknown zone throws
     return undefined;
   }
 }
 
-/** The lowest and highest offset a post's time zone can mean. */
 function range(text: string): [low: number, high: number] | undefined {
   for (const [area, low, high] of AREAS)
     if (area.test(text)) return [low, high];
@@ -88,17 +85,12 @@ function range(text: string): [low: number, high: number] | undefined {
   return [Math.min(...found) - margin, Math.max(...found) + margin];
 }
 
-/**
- * How many hours lie between the time zone a post names ("EST ±3h", "Berlin
- * timezone") and the candidate's own ("America/Lima"). Zero inside the post's
- * range; undefined when either cannot be placed.
- */
 export function hoursApart(post: string, mine: string): number | undefined {
   const theirs = range(post);
   const offset = offsetOf(mine);
   if (!theirs || offset === undefined) return undefined;
   const [low, high] = theirs;
   const gap = (at: number) => Math.max(low - at, at - high, 0);
-  // 23 hours behind is one hour ahead
+  // wraps around
   return Math.min(gap(offset), gap(offset + 24), gap(offset - 24));
 }

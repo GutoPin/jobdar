@@ -2,10 +2,6 @@ import type { JobPost, Profile, Remote, Salary } from "../lib/model";
 import { RATES } from "./rates";
 import { hoursApart } from "./timezone";
 
-/**
- * How much each question weighs. The first four add up to 100; the time zone
- * comes on top, for the posts that name one.
- */
 export const WEIGHTS = {
   stack: 40,
   location: 25,
@@ -14,30 +10,22 @@ export const WEIGHTS = {
   timezone: 10,
 };
 
-/** Hours between two people that still leave them half a day together. */
+// max hours apart
 const OVERLAP = 4;
 
-/**
- * Ceiling for a post that rules the candidate out: it does not hire where
- * they live, or it wants them in an office and they want remote only. No
- * amount of matching stack makes up for that.
- */
+// cap when the post rules you out
 export const CAP = 20;
 
 export type Fit = "yes" | "no" | "unknown";
 
-/** One line of the explanation, as data. `ui/label.ts` turns it into words. */
 export type Reason =
   | { about: "stack"; matched: number; of: number }
   | { about: "remote"; fit: Fit; remote: Remote }
-  /** `latam`: the post leaves out all of Latin America, not just one country */
   | { about: "location"; fit: Fit; latam: boolean }
-  /** `stated`: the post names a salary, even if it cannot be compared */
   | { about: "salary"; fit: Fit; stated: boolean; converted?: true }
   | { about: "timezone"; fit: Fit; hours: number };
 
 export interface Match {
-  /** 0 to 100 */
   score: number;
   reasons: Reason[];
 }
@@ -49,10 +37,6 @@ const EU = ["EU", "EEA", "Europe", "EMEA"];
 const EUROPE = ["Europe", "EMEA"];
 const ASIA = ["Asia", "APAC"];
 
-/**
- * The regions each country is part of, in the names `extract/location.ts`
- * gives. A post open to "LATAM" is open to someone in Peru.
- */
 export const REGIONS: Record<string, string[]> = {
   Argentina: SOUTH_AMERICA,
   Bolivia: SOUTH_AMERICA,
@@ -104,7 +88,6 @@ export const REGIONS: Record<string, string[]> = {
   "New Zealand": ["APAC"],
 };
 
-/** The countries a profile can name, in alphabetical order. */
 export const COUNTRIES = Object.keys(REGIONS).sort();
 
 const VALUE: Record<Fit, number> = { yes: 1, unknown: 0.5, no: 0 };
@@ -112,18 +95,17 @@ const VALUE: Record<Fit, number> = { yes: 1, unknown: 0.5, no: 0 };
 function locationFit(job: JobPost, country: string): Fit {
   const mine = ["Worldwide", country, ...(REGIONS[country] ?? [])];
   if (job.locations.some((place) => mine.includes(place))) return "yes";
-  // No limit stated, or a list the post left open ("US + many countries"):
-  // the extractor could not rule Latin America out, so nobody is ruled out.
+  // list left open, rules nobody out
   if (job.locations.length === 0 || job.acceptsLatam === "unknown") {
     return "unknown";
   }
   return "no";
 }
 
-// rough on purpose: a year of full-time work, the way salary sites convert
+// rough yearly hours
 const PER_YEAR = { year: 1, month: 12, hour: 2080 };
 
-/** How far a converted amount has to be from the minimum to say anything. */
+// rates go stale
 const STALE = 0.1;
 
 function salaryFit(
@@ -146,19 +128,11 @@ function salaryFit(
         salary.max !== undefined && pay < want * (1 - margin)
         ? "no"
         : "unknown";
-  // a conversion that says nothing is "close" only if the top is known
+  // close only if the top is known
   const open = fit === "unknown" && salary.max === undefined;
   return same || open ? { fit } : { fit, converted: true };
 }
 
-/**
- * How well a post fits a profile, from 0 to 100, and why.
- *
- * Each question the profile answers gets its weight: full when the post fits,
- * none when it does not, half when the post does not say. A question the
- * profile leaves open (no minimum salary, no stack, remote not required) is
- * left out, and the other weights fill the 100.
- */
 export function scoreJob(job: JobPost, profile: Profile): Match {
   const reasons: Reason[] = [];
   let points = 0;

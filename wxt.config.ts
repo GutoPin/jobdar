@@ -3,7 +3,7 @@ import { defineConfig } from "wxt";
 
 export default defineConfig({
   srcDir: "src",
-  // wxt builds firefox as mv2 unless told otherwise
+  // firefox defaults to mv2
   manifestVersion: 3,
   modules: ["@wxt-dev/module-react"],
   manifest: ({ browser }) => ({
@@ -14,19 +14,16 @@ export default defineConfig({
       browser_specific_settings: {
         gecko: {
           id: "jobdar@gutopin",
-          // the first version that asks for consent to send data
+          // first with data consent
           strict_min_version: "140.0",
           data_collection_permissions: {
             required: ["none"],
-            // the optional AI: one post's text and the user's own API key
             optional: ["websiteContent", "authenticationInfo"],
           },
         },
       },
     }),
   }),
-  // The sources archive Mozilla asks for holds what is needed to build the
-  // extension and nothing else.
   zip: {
     includeSources: [
       "src/**",

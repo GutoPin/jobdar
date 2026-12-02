@@ -11,14 +11,12 @@ test("the popup shows the selected post and saves it", async ({
   const thread = await context.newPage();
   await thread.goto(HIRING);
 
-  // nothing picked yet: the first post on screen
   let popup = await openPopupOver(thread, context, extension);
   await expect(popup.getByRole("heading", { level: 1 })).toHaveText(
     "Plainstats",
   );
   await popup.close();
 
-  // a click on a label picks its post
   await thread.locator("[data-jobdar]").nth(12).click();
   await expect(thread.locator("[data-jobdar][data-selected]")).toHaveCount(1);
   popup = await openPopupOver(thread, context, extension);
@@ -45,7 +43,6 @@ test("the popup shows the selected post and saves it", async ({
   await expect(popup.getByRole("button", { name: "Guardada" })).toBeVisible();
   await popup.close();
 
-  // so does tabbing into a label: the button is its only stop
   await thread.locator("[data-jobdar]").nth(1).getByRole("button").focus();
   popup = await openPopupOver(thread, context, extension);
   await expect(popup.getByRole("heading", { level: 1 })).toHaveText(
@@ -54,7 +51,6 @@ test("the popup shows the selected post and saves it", async ({
   await expect(popup.getByRole("button", { name: "Guardar" })).toBeVisible();
   await popup.close();
 
-  // what the popup saved is on the board and marked in the thread
   const board = await context.newPage();
   await board.goto(`${extension}/dashboard.html`);
   await expect(board.getByRole("article")).toHaveText(/Gatecheck/);
@@ -68,7 +64,6 @@ test("the popup says what to open on a page it does not read", async ({
   context,
   extension,
 }) => {
-  // opened as a tab with nothing replaced: the active tab is the popup itself
   const popup = await context.newPage();
   await popup.goto(`${extension}/popup.html`);
   await expect(

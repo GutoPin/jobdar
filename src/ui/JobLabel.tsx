@@ -3,32 +3,25 @@ import type { JobPost } from "../lib/model";
 import { t } from "../lib/strings";
 import { labelParts, type MatchParts } from "./label";
 
-/**
- * Goes before a value the AI filled in, so it is not taken for the post's own
- * words. Before and not after: a long value is cut at the end of its column.
- */
 const ai = (
   <small className="by-ai" title={t.ai.mark}>
     {t.ai.tag}
   </small>
 );
 
-/** One line with what matters in a post. Styled by `label.css`. */
 export function JobLabel({
   job,
   match,
   children,
 }: {
   job: JobPost;
-  /** how the post fits the user's profile, when there is a profile */
   match?: MatchParts | undefined;
-  /** buttons that go at the end of the line */
   children?: ReactNode;
 }) {
   const parts = labelParts(job);
   return (
     <div className="jobdar">
-      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own border and legend */}
+      {/* biome-ignore lint/a11y/useSemanticElements: fieldset styles */}
       <div
         className="strip"
         role="group"

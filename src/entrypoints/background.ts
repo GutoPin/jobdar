@@ -6,7 +6,6 @@ import type { StoreRequest } from "../lib/messages";
 import { StoreRequestSchema } from "../lib/schema";
 import { getAi, getProfile, savedIds, saveJob } from "../storage/db";
 
-/** The AI settings, unless the user took back their consent in the browser. */
 async function allowedAi() {
   return (await hasConsent()) ? getAi() : undefined;
 }
@@ -19,10 +18,10 @@ async function answer(request: StoreRequest) {
     case "jobdar/saved":
       return { ids: await savedIds(request.ids) };
     case "jobdar/profile":
-      // null and not undefined: a message cannot carry undefined
+      // messages drop undefined
       return { profile: (await getProfile()) ?? null };
     case "jobdar/ai": {
-      // yes or no: the key itself never leaves the background
+      // never send the key
       const ai = await allowedAi();
       return { enabled: Boolean(ai?.enabled && ai.apiKey) };
     }
@@ -32,18 +31,16 @@ async function answer(request: StoreRequest) {
 }
 
 export default defineBackground(() => {
-  // The browser stops this worker when it is idle and starts it again for the
-  // next message. So the listener is added on every start, right away, and
-  // nothing is kept in memory between messages: the database is the state.
+  // register on every start, the worker sleeps
   browser.runtime.onMessage.addListener(
     (message: unknown, _sender, sendResponse) => {
-      // the sender may be a script running inside a web page: check the shape
+      // untrusted sender
       const request = StoreRequestSchema.safeParse(message);
       if (!request.success) return;
       answer(request.data).then(sendResponse, (error) =>
         sendResponse({ error: String(error) }),
       );
-      // tells the browser the answer comes later, when the database is done
+      // async answer
       return true;
     },
   );

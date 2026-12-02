@@ -56,7 +56,6 @@ describe("fromForm", () => {
   });
 
   it("does not mind the letter case: in this field every word is a technology", () => {
-    // in a post, "go" and "ts" in small letters are ordinary words
     expect(
       fromForm({ ...toForm(profile, "x"), stack: "go, GO, r, js, aws" }).profile
         .stack,

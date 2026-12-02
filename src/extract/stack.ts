@@ -1,14 +1,4 @@
-/**
- * Each row is a canonical name followed by its aliases.
- *
- *   "k8s"   matches in any casing
- *   "=TS"   matches in this exact casing only
- *   "~R"    exact casing, and only as an item of a list ("Python, R and SQL")
- *
- * The name itself matches in any casing unless one of its aliases restricts it.
- * Spaces and hyphens inside an alias are optional: "react native" also finds
- * "React-Native" and "ReactNative".
- */
+// "k8s" any case, "=TS" exact case, "~R" exact case and inside a list
 const TECHS: string[][] = [
   // languages
   ["JavaScript", "=JS"],
@@ -201,7 +191,6 @@ const TECHS: string[][] = [
 
 export const TECH_NAMES: string[] = TECHS.map(([name = ""]) => name);
 
-/** Words that turn the match into something else when they follow it. */
 const NOT_WHEN_FOLLOWED_BY: Record<string, RegExp> = {
   Go: /^[- ](?:to|ahead|live|beyond|above|big|further|back|forward|into|through)\b/i,
   TS: /^\/SCI/i,
@@ -212,14 +201,12 @@ const NOT_WHEN_FOLLOWED_BY: Record<string, RegExp> = {
 interface Alias {
   name: string;
   listOnly: boolean;
-  /** the alias as written in the table */
   text: string;
 }
 
 const anyCase = new Map<string, Alias>();
 const exactCase = new Map<string, Alias>();
 
-/** "React-Native", "react native" and "ReactNative" share one key. */
 const key = (text: string) => text.replace(/[\s-]/g, "");
 
 for (const [name = "", ...aliases] of TECHS) {
@@ -245,13 +232,12 @@ for (const [name = "", ...aliases] of TECHS) {
 
 function matcher(table: Map<string, Alias>, flags: string): RegExp {
   const alternatives = [...table.values()]
-    // longest first, so "javascript" wins over "java" at the same position
+    // longest first
     .sort((a, b) => b.text.length - a.text.length)
     .map(({ text }) =>
       text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[ -]/g, "[ -]?"),
     );
-  // \b does not work around "+", "#" or ".", so the edges are spelled out:
-  // no letter or digit before, and no letter, digit, "+" or "#" after
+  // \b fails around + # .
   return new RegExp(
     `(?<![A-Za-z0-9_])(?:${alternatives.join("|")})(?![A-Za-z0-9_+#])`,
     flags,
@@ -274,7 +260,6 @@ function isListItem(text: string, start: number, end: number): boolean {
   return opens && closes;
 }
 
-/** Technologies named in the text, in order of first appearance. */
 export function extractStack(text: string): string[] {
   const clean = text.replace(LINKS_AND_EMAILS, " ");
   const firstSeen = new Map<string, number>();
@@ -297,7 +282,6 @@ export function extractStack(text: string): string[] {
     if (!alias) continue;
     const start = match.index;
     const end = start + match[0].length;
-    // "React" inside an already matched "React Native" is not a second find
     if (spans.some(([from, to]) => start >= from && end <= to)) continue;
     if (alias.listOnly && !isListItem(clean, start, end)) continue;
     if (NOT_WHEN_FOLLOWED_BY[match[0]]?.test(clean.slice(end, end + 12))) {

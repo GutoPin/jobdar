@@ -1,12 +1,6 @@
-/** The day the rates below were published. */
 export const RATES_DATE = "2026-12-02";
 
-/**
- * How much of each currency one euro buys: the European Central Bank's
- * reference rates. Written down and not fetched, because the extension makes
- * no requests; `score.ts` leaves room for them going stale. The bank publishes
- * none for ARS, CLP, COP and PEN, so those are not converted.
- */
+// ecb, units per euro. no ars, clp, cop, pen
 export const RATES: Record<string, number> = {
   EUR: 1,
   USD: 1.0856,

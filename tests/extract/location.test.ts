@@ -200,7 +200,6 @@ describe("extractLocation: who can apply", () => {
   });
 
   it("lets the header decide when it names a place, whatever the body adds", () => {
-    // a job board's own location field against the company's standard text
     expect(
       extractLocation(
         "Acme | Engineer | Remote, Canada\n\nAbout us\nRemote-Global\nWe hire in many places.",
@@ -282,7 +281,6 @@ describe("extractLocation: time zone", () => {
 
 describe("extractLocation: cities and states", () => {
   const cases: [text: string, locations: string[], acceptsLatam: Latam][] = [
-    // an office: the city says which country it is in
     ["Acme | Engineer | ONSITE | San Francisco", ["US"], false],
     ["Acme | Engineer | Jersey City, NJ | ONSITE", ["US"], false],
     ["Acme | Engineer | Boise, Idaho | HYBRID", ["US"], false],
@@ -296,17 +294,14 @@ describe("extractLocation: cities and states", () => {
       ["Canada", "US"],
       false,
     ],
-    // a remote role: the city may only be where the company is
     ["Acme | Engineer | New York / Toronto | Remote", [], "unknown"],
     ["Acme | Engineer | Berlin, Germany | REMOTE", [], "unknown"],
     ["Acme | Engineer | Remote or San Francisco", [], "unknown"],
     ["Acme | NYC or REMOTE (US, Europe)", ["US", "Europe"], false],
     ["Acme | Berlin | REMOTE (Worldwide)", ["Worldwide"], true],
-    // a limit in the text beats the city in the header
     ["Acme | Engineer | Lima, Perú | Onsite", ["Peru"], true],
     ["Acme | NYC | Remote\nYou must be based in Canada.", ["Canada"], false],
     ["Acme | Remote\nCandidates must reside in Texas.", ["US"], false],
-    // not a place here
     ["Boston Scientific | Engineer | Berlin | ONSITE", ["Germany"], false],
     ["Acme | Remote\nOur founders met in Paris.", [], "unknown"],
     ["Acme | Elixir, Phoenix | Remote", [], "unknown"],

@@ -38,14 +38,12 @@ function Selected({
 }
 
 export function App() {
-  // undefined while the tab has not answered yet
   const [job, setJob] = useState<JobPost | null>();
 
   useEffect(() => {
     selectedPost().then(setJob);
   }, []);
 
-  // undefined while the background has not answered; null when there is none
   const profile = useProfile();
 
   if (job === undefined) return null;

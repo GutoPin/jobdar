@@ -16,7 +16,6 @@ const job: JobPost = {
 const TEXT = "Acme | Engineer\n\nPay is one hundred and twenty grand.";
 const on = { enabled: true, apiKey: "sk-ant-test" };
 
-/** What the API sends back for a finished message. */
 const message = (text: string, stop_reason = "end_turn") => ({
   id: "msg_1",
   type: "message",
@@ -34,7 +33,6 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json" },
   });
 
-/** Replaces the network with one canned answer and records what was sent. */
 function network(answer: () => Response | Promise<Response>) {
   const fetch = vi.fn(async (_url: unknown, _init?: RequestInit) => answer());
   vi.stubGlobal("fetch", fetch);
@@ -76,11 +74,9 @@ describe("fillJob", () => {
     const [url, init] = fetch.mock.calls[0] ?? [];
     expect(String(url)).toBe("https://api.anthropic.com/v1/messages");
     const headers = new Headers(init?.headers);
-    // which of the two headers carries the key is the SDK's business
     expect(headers.get("x-api-key") ?? headers.get("authorization")).toContain(
       "sk-ant-test",
     );
-    // without this header the API refuses a request made from a browser
     expect(headers.get("anthropic-dangerous-direct-browser-access")).toBe(
       "true",
     );
@@ -97,7 +93,6 @@ describe("fillJob", () => {
     expect(body.messages).toEqual([{ role: "user", content: TEXT }]);
     expect(body.output_config.effort).toBe("low");
     expect(body.output_config.format.type).toBe("json_schema");
-    // the key travels in a header, never in the text the model reads
     expect(String(init?.body)).not.toContain("sk-ant-test");
 
     expect(result).toEqual({

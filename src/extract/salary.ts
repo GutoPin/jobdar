@@ -17,14 +17,12 @@ const SYMBOLS: Record<string, string> = {
 
 const CODE =
   "USD|EUR|GBP|CAD|AUD|NZD|CHF|SEK|NOK|DKK|PLN|BRL|MXN|ARS|COP|CLP|PEN|INR|SGD|JPY|ILS";
-/** The currency codes a salary can be read in, for the profile form. */
 export const CURRENCIES = CODE.split("|");
 const SYMBOL = String.raw`(?:US|CA|C|AU|A|NZ|S|R)?\$|€|£|₹`;
-// 120,000 and 120.000 are thousands, with or without cents; 1.5 is a decimal
+// 120,000 and 120.000 are thousands, 1.5 is not
 const NUMBER = String.raw`\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?(?!\d)|\d+(?:\.\d+)?`;
 const UNIT = "k|mm?|bn?|million|billion";
 
-/** One end of a range: currency before, number, k, currency after. */
 const end = (n: 1 | 2) =>
   `(?:(?<code${n}>${CODE})\\s?)?(?<symbol${n}>${SYMBOL})?\\s?` +
   `(?<number${n}>${NUMBER})(?:\\s?(?<unit${n}>${UNIT})(?![a-z]))?` +
@@ -44,7 +42,6 @@ const MONEY = new RegExp(
 const HOUR = /h|hora/i;
 const MONTH = /mo|mes|mensual/i;
 
-// money that is not pay, recognised by the words right before or right after
 const NOT_PAY_BEFORE =
   /(?:bonus|stipend|budget|allowance|funding|raised?|valuation|revenue|grant|prize|worth|size|HRA|HSA|FSA|match|reimbursement|contribution|coverage|benefit)\s*(?:of|is|was|:|-|–|up to|over|at)?\s*\(?\s*(?:an?\s+|about\s+)?$/i;
 const NOT_PAY_AFTER =
@@ -64,13 +61,11 @@ function toNumber(text: string): number {
     : Number(text);
 }
 
-/** First salary the text states with an explicit currency, if any. */
 export function extractSalary(text: string): Salary | undefined {
   for (const match of text.matchAll(MONEY)) {
     const g = match.groups ?? {};
     const at = match.indices?.groups ?? {};
     const units = [g.unit1, g.unit2].map((unit) => unit?.toLowerCase());
-    // millions and billions are funding or revenue, never pay
     if (units.some((unit) => unit && unit !== "k")) continue;
 
     let first = toNumber(g.number1 ?? "");
@@ -85,7 +80,7 @@ export function extractSalary(text: string): Salary | undefined {
     const k2 = units[1] === "k";
     if (k1) first *= 1000;
     if (second !== undefined && k2) second *= 1000;
-    // "$100–140k" and "€80k–110": the k belongs to both ends
+    // $100-140k: k on both ends
     if (second !== undefined && k1 !== k2) {
       if (k2 && first < 1000) first *= 1000;
       if (k1 && second < 1000) second *= 1000;
@@ -94,13 +89,13 @@ export function extractSalary(text: string): Salary | undefined {
     const firstHasCurrency = Boolean(g.code1 || g.symbol1 || g.after1);
     const secondHasCurrency = Boolean(g.code2 || g.symbol2 || g.after2);
     if (second !== undefined && !firstHasCurrency && !k1 && secondHasCurrency) {
-      // "Engineer 2 - $150k": the first number is not part of the amount
+      // engineer 2 - $150k
       first = second;
       second = undefined;
       bound = undefined;
       start = (at.code2 ?? at.symbol2 ?? at.number2)?.[0] ?? start;
     } else if (second !== undefined && second < first) {
-      // "$150k - 2 roles": the second number is not part of the amount
+      // $150k - 2 roles
       second = undefined;
       plus = false;
       period = undefined;
@@ -128,11 +123,10 @@ export function extractSalary(text: string): Salary | undefined {
 
     const top = second ?? first;
     let per: Salary["period"];
-    // month goes first: "month" has an h in it
+    // month has an h in it
     if (period)
       per = MONTH.test(period) ? "month" : HOUR.test(period) ? "hour" : "year";
     else if (top >= LIMITS.year[0]) per = "year";
-    // a small amount with no period could be anything
     else continue;
 
     const [low, high] = LIMITS[per];

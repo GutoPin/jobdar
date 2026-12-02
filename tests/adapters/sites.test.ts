@@ -14,7 +14,6 @@ import { ASHBY, GREENHOUSE, LEVER, type SiteFixture } from "../fixtures/sites";
 const parse = (html: string) =>
   new DOMParser().parseFromString(html, "text/html");
 const SITES: [string, SiteAdapter, string, SiteFixture, string][] = [
-  // inside the description's own HTML: see the adapter for why
   [
     "greenhouse",
     greenhouse,
@@ -45,7 +44,6 @@ function check(text: string, { expected, notInDictionary = [] }: SiteFixture) {
 
 describe.each(SITES)("%s adapter", (_name, adapter, page, fixture, anchor) => {
   const doc = parse(page);
-  // a visitor rarely arrives with a clean address
   const url = new URL(`${fixture.url}?utm_source=newsletter#top`);
 
   it("accepts a job page", () => {
@@ -91,7 +89,6 @@ describe.each(SITES)("%s adapter", (_name, adapter, page, fixture, anchor) => {
     const label = labelled.createElement("div");
     label.setAttribute("data-jobdar", "1");
     before?.element.before(label);
-    // otherwise the next look at the page would move the label, for ever
     expect(adapter.posts(labelled, url)[0]?.element).toBe(before?.element);
     expect(adapter.posts(labelled, url)[0]?.text).toBe(before?.text);
   });
@@ -107,7 +104,6 @@ describe("greenhouse adapter", () => {
       parse(greenhousePage),
       new URL(GREENHOUSE.url),
     );
-    // the form lists every country in its phone field
     expect(parse(greenhousePage).body.textContent).toContain("Afghanistan");
     expect(post?.text).not.toContain("Afghanistan");
     expect(post?.text).not.toContain("First Name");
@@ -116,7 +112,6 @@ describe("greenhouse adapter", () => {
 
 describe("generic reader", () => {
   it("uses what the page tells search engines when the site's markup changed", () => {
-    // the same Lever page after an imagined redesign: no class is where it was
     const doc = parse(
       leverPage
         .replaceAll("posting-", "p0sting-")
@@ -133,7 +128,6 @@ describe("generic reader", () => {
     });
     expect(post?.text.split("\n")[0]).toBe(`${LEVER.company} | ${LEVER.title}`);
     expect(post?.text).not.toContain("cookies");
-    // without the page's fields it knows less, but nothing it says is wrong
     const job = extractJob(post?.text ?? "", {
       url: LEVER.url,
       source: "lever",

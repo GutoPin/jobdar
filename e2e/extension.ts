@@ -15,9 +15,7 @@ const greenhouse = read("greenhouse/job.html");
 const lever = read("lever/job.html");
 const ashby = read("ashby/job.html");
 
-// What each real site sends, so the label is tested under the same rules.
-// Only the directives that could stop a label are kept, without their long
-// lists of other hosts. Lever sends no policy.
+// csp of the real sites
 const CSP = {
   hackernews:
     "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://cdnjs.cloudflare.com/; frame-src 'self' https://www.google.com/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' https://account.ycombinator.com; frame-ancestors 'self'",
@@ -31,22 +29,18 @@ export const HIRING = "https://news.ycombinator.com/item?id=50338728";
 export const WANTS_TO_BE_HIRED = "https://news.ycombinator.com/item?id=2";
 export const GREENHOUSE =
   "https://job-boards.greenhouse.io/harborline/jobs/4000001";
-/** The same Greenhouse post after an imagined redesign. */
 export const GREENHOUSE_REDESIGNED =
   "https://job-boards.greenhouse.io/harborline/jobs/4000003";
 export const LEVER =
   "https://jobs.lever.co/tunewell/00000000-0000-4000-8000-000000000001";
-/** The same Lever post after an imagined redesign: no class is where it was. */
 export const LEVER_REDESIGNED =
   "https://jobs.lever.co/tunewell/00000000-0000-4000-8000-000000000003";
 export const ASHBY =
   "https://jobs.ashbyhq.com/lakebed/00000000-0000-4000-8000-000000000002";
 
 const [ashbyHead = "", ashbyBody = ""] = ashby.split(/<body>|<\/body>/);
-/** What Ashby's own code draws into its empty page a moment after it loads. */
 export const ASHBY_DRAWN = ashbyBody;
 
-/** The page a site answers with, or nothing for an address the tests do not know. */
 function answer(url: URL): { body: string; csp?: string } | undefined {
   switch (url.hostname) {
     case "news.ycombinator.com":
@@ -74,7 +68,6 @@ function answer(url: URL): { body: string; csp?: string } | undefined {
           : lever,
       };
     case "jobs.ashbyhq.com":
-      // the real page arrives like this: a title, data for search engines, no post
       return {
         csp: CSP.ashby,
         body: `${ashbyHead}<body><div id="root"></div></body></html>`,
@@ -82,23 +75,21 @@ function answer(url: URL): { body: string; csp?: string } | undefined {
   }
 }
 
-/** A browser with the built extension loaded, and every site served from disk. */
 export const test = base.extend<{
   context: BrowserContext;
-  /** origin of the extension's own pages, "chrome-extension://<id>" */
   extension: string;
 }>({
-  // biome-ignore lint/correctness/noEmptyPattern: playwright reads the fixture names from this pattern
+  // biome-ignore lint/correctness/noEmptyPattern: playwright needs it
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext("", {
-      // the bundled chromium runs extensions headless; the default shell does not
+      // the default shell has no extensions
       channel: "chromium",
       args: [
         `--disable-extensions-except=${built}`,
         `--load-extension=${built}`,
       ],
     });
-    // no request leaves the machine: anything not answered here is refused
+    // nothing leaves the machine
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
       if (url.protocol === "chrome-extension:") return route.continue();
@@ -118,19 +109,14 @@ export const test = base.extend<{
     const worker =
       context.serviceWorkers()[0] ??
       (await context.waitForEvent("serviceworker"));
-    // not URL.origin: Node gives "null" for a scheme it does not know
+    // node gives null for this scheme
     await use(`chrome-extension://${new URL(worker.url()).host}`);
   },
 });
 
-// the extension API, as the worker and the extension's pages see it
 declare const chrome: typeof browser;
 
-/**
- * Opens the popup as a tab. A test cannot reach the popup the toolbar opens,
- * and a tab would see itself as the active one, so that one answer is replaced:
- * the "active tab" is the thread. Everything after it is the real thing.
- */
+// the real popup is out of reach: fake the active tab
 export async function openPopupOver(
   thread: Page,
   context: BrowserContext,
@@ -148,7 +134,7 @@ export async function openPopupOver(
   });
   const popup = await context.newPage();
   await popup.addInitScript((id) => {
-    // @ts-expect-error a tab with nothing but its id is all the popup reads
+    // @ts-expect-error only the id is read
     chrome.tabs.query = async () => [{ id }];
   }, tabId);
   await popup.goto(`${extension}/popup.html`);

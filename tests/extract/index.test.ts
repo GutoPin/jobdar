@@ -56,7 +56,6 @@ describe("extractJob", () => {
       { ...from, company: "Supabase" },
     );
     expect(job.stack).toEqual(["PostgreSQL", "Go"]);
-    // someone else's post that uses it still says so
     expect(
       extractJob("We build on Supabase and Go.", { ...from, company: "Acme" })
         .stack,

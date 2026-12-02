@@ -5,17 +5,14 @@ import { extractSalary } from "./salary";
 import { extractStack } from "./stack";
 import { extractVisa } from "./visa";
 
-/** What only the page knows: where the post is and when it was read. */
 export interface JobSource {
   url: string;
   source: string;
   company?: string;
   title?: string;
-  /** ISO date, passed in so the function stays pure */
   capturedAt: string;
 }
 
-/** Stable id for a post: a 53-bit hash (cyrb53) of its url and title. */
 export function jobId(url: string, title = ""): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;
@@ -34,12 +31,10 @@ export function jobId(url: string, title = ""): string {
   return hash.toString(16).padStart(14, "0");
 }
 
-/** Text of a job post, plus what the page knows about it, to a JobPost. */
 export function extractJob(text: string, from: JobSource): JobPost {
   const remote = extractRemote(text);
   const salary = extractSalary(text);
   const visa = extractVisa(text);
-  // GitLab's own posts say "GitLab" in every paragraph: that is not its stack
   const company = from.company?.toLowerCase();
   return {
     ...from,

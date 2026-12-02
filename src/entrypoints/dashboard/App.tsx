@@ -17,13 +17,11 @@ import { JobLabel } from "../../ui/JobLabel";
 import { matchParts } from "../../ui/label";
 import { useProfile } from "../../ui/profile";
 
-/** Marks a drag as one of our cards, so a dragged file or text is refused. */
 const CARD = "application/x-jobdar";
 const MODES: Remote[] = ["remote", "hybrid", "onsite"];
 const field = "rounded-sm border border-line bg-white px-2 py-1";
 const now = () => new Date().toISOString();
 
-/** The saved posts, read again whenever the table changes, in any tab. */
 function useJobs() {
   const [jobs, setJobs] = useState<TrackedJob[] | "failed">();
   useEffect(() => {
@@ -50,8 +48,8 @@ function Card({ job, profile }: { job: TrackedJob; profile: MaybeProfile }) {
   const name = job.company ?? job.title ?? t.noTitle;
   return (
     <article className="rounded-sm border border-line bg-white p-3">
-      {/* Only this part drags: text inside a draggable element cannot be selected with the mouse, and the notes are below. */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is the mouse way; the select below moves the card from the keyboard */}
+      {/* only this part drags, or the notes can't be selected */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the select covers the keyboard */}
       <div
         className="cursor-grab"
         draggable
@@ -107,7 +105,7 @@ function Card({ job, profile }: { job: TrackedJob; profile: MaybeProfile }) {
           {t.removeShort}
         </button>
       </div>
-      {/* saved on every keystroke: closing the tab must not lose a note */}
+      {/* saved per keystroke */}
       <textarea
         className={`${field} mt-2 block w-full`}
         rows={2}
@@ -138,7 +136,7 @@ function Column({
       aria-labelledby={heading}
       onDragOver={(event) => {
         if (!ours(event)) return;
-        // without this the browser refuses the drop
+        // or no drop
         event.preventDefault();
         setOver(true);
       }}
@@ -194,7 +192,7 @@ export function App() {
         <button
           className={`${field} font-semibold`}
           type="button"
-          // the mark at the start tells Excel the file is UTF-8
+          // bom for excel
           onClick={() =>
             download("jobdar.csv", "text/csv", `\uFEFF${toCsv(jobs)}`)
           }

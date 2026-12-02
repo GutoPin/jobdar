@@ -3,25 +3,20 @@ import { CITIES, US_STATE } from "./cities";
 import { extractRemote } from "./remote";
 
 export interface LocationInfo {
-  /** countries or regions the role is limited to, in order of appearance */
   locations: string[];
   timezone?: string;
-  /** false only when every stated limit leaves Latin America out */
   acceptsLatam: boolean | "unknown";
 }
 
 interface Place {
   name: string;
   source: string;
-  /** an abbreviation that only counts in capitals, so "us" is not the US */
   upper?: boolean;
-  /** a place a candidate in Latin America is inside of */
   latam?: boolean;
-  /** a city or a US state: it says where an office is, seldom who may apply */
   city?: boolean;
 }
 
-// not \b at the end: it does not see the "ú" of "Perú" as a letter
+// \b does not match after "ú"
 const word = (text: string) => String.raw`\b(?:${text})(?![\wÀ-ÿ])`;
 const country = (name: string, alt = name): Place => ({
   name,
@@ -33,7 +28,7 @@ const latam = (name: string, alt = name): Place => ({
   latam: true,
 });
 
-// order matters where one name starts like another ("Asia-Pacific", "Asia")
+// order matters
 const COUNTRIES: Place[] = [
   { name: "US", source: String.raw`\bU\.S\.(?:A\.?)?|\bUSA?\b`, upper: true },
   country("US", "United States(?: of America)?"),
@@ -110,8 +105,7 @@ const COUNTRIES: Place[] = [
   country("South Africa"),
 ];
 
-// cities go first: "Mexico City" and "New Mexico" both hold "Mexico". The code
-// after one ("Toronto, CA") belongs to it and is no place of its own.
+// before countries: "mexico city", "new mexico"
 const PLACES: Place[] = [
   ...Object.entries(CITIES).map(([name, names]) => ({
     name,
@@ -153,7 +147,6 @@ function findPlaces(text: string, base = 0): Found[] {
 
 const BETWEEN_ITEMS = /^\s*(?:,|\/|&|\+|and|or|,\s*(?:and|or))\s*(?:the\s+)?$/i;
 
-/** The run of places that ends right where `gapToEnd` allows. */
 function placesBefore(text: string, base: number, gapToEnd: RegExp): Found[] {
   const places = findPlaces(text, base);
   const run: Found[] = [];
@@ -168,7 +161,6 @@ function placesBefore(text: string, base: number, gapToEnd: RegExp): Found[] {
   return run;
 }
 
-/** The run of places that starts right at the beginning of the text. */
 function placesAfter(text: string, base: number): Found[] {
   const run: Found[] = [];
   let previous = base;
@@ -182,7 +174,6 @@ function placesAfter(text: string, base: number): Found[] {
   return run;
 }
 
-/** Places that start within `reach` characters, and the list they begin. */
 function placesNear(text: string, base: number, reach: number): Found[] {
   const run: Found[] = [];
   let previous = base;
@@ -203,14 +194,14 @@ const AREA = "Eastern|Central|Mountain|Pacific";
 const NOT_A_PLACE =
   "Any|All|The|Your|Our|Same|Multiple|Different|Flexible|Local|This|That|Their|Most|Which|What|One|Two|Each|Preferred|Working|Company|Team|Home|Similar|Compatible|Overlapping|Core|Business|Major|Other|Some|No|In|Across|Various|Several";
 
-// most specific first; the first one that matches is the answer
+// most specific first
 const TIMEZONES = [
   String.raw`\b${OFFSET}(?:\s?(?:to|through|[-–])\s?${OFFSET})?`,
   String.raw`\b(?:${ZONE})\s?(?:±|\+\/-|\+-)\s?\d{1,2}\s?(?:hours?|hrs?|h)?\b`,
   String.raw`\b(?:(?:US|U\.S\.)\s)?(?:${AREA})(?:\s?(?:\/|or|and|to)\s?(?:${AREA}))*\s(?:Standard\s|Daylight\s)?[Tt]ime\b`,
   String.raw`(?<!Middle\s)\b(?!(?:${NOT_A_PLACE})\b)[A-Z][A-Za-z.]*(?:\s?\/\s?[A-Z][A-Za-z.]*)?\s(?:[Tt]ime\s?[Zz]ones?|TIME\s?ZONES?)\b`,
   String.raw`\b[PMCE]T\s?(?:to|[-–/])\s?[PMCE]T\b`,
-  // "US/EST hours": the country names the clock, not where you must live
+  // "us/est hours" is a clock
   String.raw`\b(?:US|U\.S\.|UK|EU)\s?\/\s?(?:${ZONE})\b`,
   String.raw`\b(?:${ZONE})\b`,
 ].map((source) => new RegExp(source, "g"));
@@ -220,18 +211,10 @@ const MODE =
 const OPEN_LIST =
   /\b(?:many|multiple|other|several|more|various|select) countries\b|\band more\b|\betc\b/i;
 const ONLY_SEPARATORS = /^(?:[\s,/&+()-]|\b(?:and|or|only|based|the)\b)*$/i;
-// words that turn "where the company is" into "where you must be"
 const REQUIREMENT =
   /\bonly (?:hiring|hire|considering|accepting|open to)\b[^.\n|]{0,40}?\b(?:in|from|within)\s|\b(?:authori[sz]ed|eligible|right|permission|allowed|able) to work in\s|\b(?:must|need to|should|have to|candidates?|applicants?)\s(?:must\s|should\s|need to\s)?(?:be\s|currently\s)?(?:reside|live|located|based|residing|living)\s(?:in|within)\s/gi;
 const STATUS = /^\s(?:citizen|work authori[sz]ation|resident|national|person)/i;
 
-/**
- * Where a candidate has to be, and the time zone the post asks for.
- *
- * A country only counts when the post ties it to the role: next to the word
- * remote, as a header field of its own, or in a sentence about who may apply.
- * A country that merely appears in the company description does not count.
- */
 export function extractLocation(
   text: string,
   remote: Remote = extractRemote(text),
@@ -241,7 +224,7 @@ export function extractLocation(
   for (const zone of TIMEZONES) {
     timezone ??= zone.exec(masked)?.[0].replace(/\s+/g, " ");
     zone.lastIndex = 0;
-    // "US time zones" is a schedule, not a place: hide it from the place search
+    // "us time zones" is not a place
     masked = masked.replace(zone, (found) => " ".repeat(found.length));
   }
 
@@ -255,8 +238,6 @@ export function extractLocation(
   for (const mode of masked.matchAll(MODE)) {
     const end = mode.index + mode[0].length;
     const rest = masked.slice(end, end + 140);
-    // "Remote (US, Canada)" lists the places inside the brackets. Without
-    // brackets a place has to start within a few words, and its list may go on.
     const bracket = /^\s*\(([^)|\n]{0,120})/.exec(rest)?.[1];
     const window =
       bracket ?? /^(?:(?!\.\s|\.$)[^|\n(;])*/.exec(rest)?.[0] ?? "";
@@ -264,7 +245,6 @@ export function extractLocation(
     found.push(...placesNear(window, end + rest.indexOf(window), reach));
     if (OPEN_LIST.test(window)) open = true;
 
-    // "US Remote", "Switzerland, EU (Remote)"
     const before = masked.slice(Math.max(0, mode.index - 60), mode.index);
     const cut = Math.max(before.lastIndexOf("|"), before.lastIndexOf("\n")) + 1;
     found.push(
@@ -276,7 +256,6 @@ export function extractLocation(
     );
   }
 
-  // a header field that holds nothing but places: "Remote | EMEA, North America"
   let offset = 0;
   for (const [index, field] of firstLine.split("|").entries()) {
     const places = findPlaces(field, offset);
@@ -285,19 +264,17 @@ export function extractLocation(
       field,
     );
     if (index > 0 && places.length > 0 && ONLY_SEPARATORS.test(leftover)) {
-      // "Berlin, Germany" is one place, and it is as weak as its city
       if (!places.some((place) => place.city)) found.push(...places);
     }
     offset += field.length + 1;
   }
 
-  // for an office job the header names where the office is; no office is
-  // "worldwide", so that word there belongs to a title: "Global Demo Engineer"
+  // "worldwide" in an office post is a job title
   if (remote === "onsite" || remote === "hybrid") {
     found.push(
       ...findPlaces(firstLine)
         .filter(({ name }) => name !== "Worldwide")
-        // the first field is the company: "Boston Scientific"
+        // first field is the company: "boston scientific"
         .filter((place) => !place.city || place.start > firstLine.indexOf("|"))
         .map((place) => ({ ...place, city: false })),
     );
@@ -305,7 +282,6 @@ export function extractLocation(
 
   for (const phrase of masked.matchAll(REQUIREMENT)) {
     const from = phrase.index + phrase[0].length;
-    // "must reside in Texas": here a state or a city is a limit like any other
     const places = placesAfter(masked.slice(from, from + 80), from);
     found.push(...places.map((place) => ({ ...place, city: false })));
   }
@@ -319,10 +295,7 @@ export function extractLocation(
     }
   }
 
-  // The header is where a post, or a job board's own location field, says
-  // where the role is. When it names a place, the body cannot widen it: a
-  // company's standard paragraph ("we hire globally") is not about this role.
-  // A city next to "remote" may only be where the company is: no limit.
+  // header beats body
   const limits = found.filter((place) => !place.city);
   const inHeader = limits.filter((place) => place.start < firstLineEnd);
   const stated = inHeader.length > 0 ? inHeader : limits;
@@ -331,7 +304,6 @@ export function extractLocation(
   const acceptsLatam = byPosition.some((p) => p.latam)
     ? true
     : // "US + many countries" leaves the list open, and Mexico is in North
-      // America, so neither rules Latin America out
       open || locations.every((name) => name === "North America")
       ? "unknown"
       : false;

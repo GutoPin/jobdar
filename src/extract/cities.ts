@@ -1,8 +1,4 @@
-/**
- * Cities and US states that posts name in place of a country. Left out on
- * purpose: names that are also words or technologies (Phoenix, Nice, Reading,
- * Mobile) and Georgia, which is a state and a country.
- */
+// not here: phoenix, nice, reading, mobile, georgia
 export const CITIES: Record<string, string> = {
   US: "New York(?: City)?|NYC|San Francisco(?: Bay Area)?|SF|Bay Area|Silicon Valley|Los Angeles|San Diego|San Jose|Palo Alto|Mountain View|Menlo Park|Sunnyvale|Santa Clara|Oakland|Berkeley|Seattle|Bellevue|Portland|Boston|Chicago|Austin|Dallas|Houston|Denver|Boulder|Atlanta|Miami|Philadelphia|Pittsburgh|Washington|Salt Lake City|Minneapolis|Detroit|Nashville|Raleigh|Brooklyn|Manhattan|Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|Florida|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|West Virginia|Wisconsin|Wyoming",
   Canada:
@@ -53,9 +49,6 @@ export const CITIES: Record<string, string> = {
   Panama: "Panama City",
 };
 
-/**
- * The end of "Jersey City, NJ", for a city that is not in the list. Only the
- * codes that are not also a country's or a word: "Tel Aviv, IL" is in Israel.
- */
+// no codes that are also countries: il, de, ca, in
 export const US_STATE =
   "(?<=[a-z]),? (?:AZ|CT|FL|MI|MN|NC|NJ|NV|NY|OH|TN|TX|UT|VA|WA|WI)\\b";

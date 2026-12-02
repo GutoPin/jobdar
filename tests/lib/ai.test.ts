@@ -54,7 +54,6 @@ describe("missing", () => {
   });
 
   it("does not ask about visa or stack", () => {
-    // few posts mention a visa, and a stack outside the dictionary cannot be read back
     expect(missing({ ...complete, stack: [] })).toEqual([]);
   });
 });

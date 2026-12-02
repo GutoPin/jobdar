@@ -21,18 +21,14 @@ import css from "../../ui/label.css?inline";
 import { useProfile } from "../../ui/profile";
 import { SaveButton, useSaved } from "../../ui/SaveButton";
 
-/** How long a page that draws itself gets before the generic reader steps in. */
 const GRACE = 3000;
-/** A page that keeps taking the label out wins: it is put back this many times. */
+// stop fighting pages that remove it
 const MAX_MOVES = 10;
 
 interface Labelled {
   job: JobPost;
-  /** what the post said when it was read */
   text: string;
-  /** element added to the page; its shadow root keeps the two styles apart */
   host: HTMLElement;
-  /** where React renders, inside the shadow root */
   mount: HTMLElement;
 }
 
@@ -40,15 +36,12 @@ function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
   const [saved, save] = useSaved(ids);
   const profile = useProfile();
   const aiOn = useAi();
-  // an entry is given its filled post in place; this draws the labels again
   const [, redraw] = useReducer((count: number) => count + 1, 0);
 
   return labelled.map((entry) => {
     const { job, mount } = entry;
     const fill = async () => {
-      // the entry is what the popup is answered from, so the post goes there
       entry.job = await sendFill(job, entry.text);
-      // a post saved before asking is saved again, with what was added
       if (saved.has(job.id)) await save(entry.job);
       redraw();
     };
@@ -61,7 +54,6 @@ function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
             : undefined
         }
       >
-        {/* offered once per post, and only where something is missing */}
         {aiOn && !job.fromAi && missing(job).length > 0 && (
           <AiButton onFill={fill} />
         )}
@@ -77,7 +69,7 @@ function Labels({ labelled, ids }: { labelled: Labelled[]; ids: string[] }) {
 }
 
 export default defineContentScript({
-  // one per adapter: the manifest needs them written out
+  // wxt needs these as literals
   matches: [
     "https://news.ycombinator.com/item*",
     "https://job-boards.greenhouse.io/*",
@@ -89,7 +81,6 @@ export default defineContentScript({
     const adapter = ADAPTERS.find(({ host }) => host === location.hostname);
     if (!adapter) return;
 
-    // one React tree for the whole page; each label is a portal into its host
     const root = createRoot(document.createElement("div"));
     let labelled: Labelled[] = [];
     let selected: Labelled | undefined;
@@ -118,7 +109,6 @@ export default defineContentScript({
       host.attachShadow({ mode: "open" }).append(style, mount);
 
       const entry = { job, text, host, mount };
-      // a click picks the post for the popup; so does tabbing into the label
       host.addEventListener("click", () => select(entry));
       host.addEventListener("focusin", () => select(entry));
       return entry;
@@ -127,13 +117,11 @@ export default defineContentScript({
     const find = (url: URL): FoundPost[] => {
       if (!adapter.matches(url, document)) return [];
       const posts = adapter.posts(document, url);
-      // a thread is many posts: reading the whole page as one would be a guess
+      // a thread is many posts, no fallback
       if (posts.length > 0 || adapter === hackernews) return posts;
-      // a page still drawing itself has not failed
       return settled ? generic.posts(document, url) : [];
     };
 
-    /** Makes the labels on the page match the posts on it. Safe to repeat. */
     const scan = () => {
       if (location.href !== address) {
         address = location.href;
@@ -154,7 +142,6 @@ export default defineContentScript({
           ({ job, text }) => job.url === post.url && text === post.text,
         );
         const entry = old ?? label(post);
-        // gone when the site redrew that part of the page
         const inPlace = entry.host.nextElementSibling === post.element;
         if (!inPlace && (!old || moves++ < MAX_MOVES)) {
           post.element.before(entry.host);
@@ -181,7 +168,6 @@ export default defineContentScript({
     scan();
     if (adapter.dynamic) {
       let waiting = false;
-      // at most one scan every 150 ms, however busy the page is
       const soon = () => {
         if (waiting) return;
         waiting = true;
@@ -191,18 +177,15 @@ export default defineContentScript({
         }, 150);
       };
       const observer = new MutationObserver(soon);
-      // the document, not its body: a site can throw away <html> itself and
-      // draw a new one (React does, when the page the server sent does not fit)
+      // react can replace <html>
       observer.observe(document, { childList: true, subtree: true });
       ctx.onInvalidated(() => observer.disconnect());
-      // the address can change with nothing redrawn yet
       ctx.addEventListener(window, "wxt:locationchange", soon);
     }
 
     browser.runtime.onMessage.addListener(
       (message: SelectedRequest, _sender, sendResponse) => {
         if (message?.type !== "jobdar/selected") return;
-        // nothing picked yet: the first post still on screen
         const onScreen = labelled.find(
           ({ host }) => host.getBoundingClientRect().bottom > 0,
         );

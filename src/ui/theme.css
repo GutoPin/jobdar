@@ -1,8 +1,6 @@
-/* only src: otherwise words in docs and tests become classes, and the sources
-   archive would not build the same file */
+/* only src, or docs words become classes */
 @import "tailwindcss" source("..");
 
-/* the same colors the label uses in label.css */
 @theme {
   --color-ink: #14304a;
   --color-mist: #5b6b79;

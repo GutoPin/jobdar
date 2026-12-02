@@ -26,7 +26,6 @@ describe("hackernews adapter: which pages", () => {
   });
 
   it("rejects the page of a single comment, whatever its text says", () => {
-    // there the replies are the top-level rows, and they are not job posts
     const comment = parse(
       "<title>Who is hiring? We are, at Acme | Hacker News</title>" +
         '<table class="fatitem"><tr class="athing"><td class="default">' +
@@ -54,7 +53,6 @@ describe("hackernews adapter: posts", () => {
   );
 
   it("takes top-level comments only, skipping replies and dead comments", () => {
-    // the saved page has 15 job posts, 2 replies, 1 dead comment and 1 comment that is just "."
     expect(posts).toHaveLength(16);
     expect(posts.map((p) => p.text)).not.toContain(
       "Is this role open to contractors?",
@@ -64,7 +62,6 @@ describe("hackernews adapter: posts", () => {
 
   it("links each post to its own comment", () => {
     expect(posts[0]?.url).toBe("https://news.ycombinator.com/item?id=90000001");
-    // 90000002 is the reply to the first post
     expect(posts[1]?.url).toBe("https://news.ycombinator.com/item?id=90000003");
     expect(new Set(posts.map((p) => p.url)).size).toBe(posts.length);
   });

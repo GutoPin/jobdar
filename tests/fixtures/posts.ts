@@ -1,20 +1,12 @@
 import type { JobPost } from "../../src/lib/model";
 
-/**
- * Real posts from a Hacker News "Who is hiring?" thread, with company names,
- * people, emails and links replaced. The expected values were written by
- * reading each post, before the extractors ran on it.
- */
+// by hand. stack 40, location 25, remote 20, salary 15, tz 10
 export interface PostFixture {
   file: string;
   expected: Pick<JobPost, "stack" | "salary" | "remote" | "locations"> &
     Partial<Pick<JobPost, "timezone" | "visa">> & {
       acceptsLatam: boolean | "unknown";
     };
-  /**
-   * Technologies a reader finds in the post that the dictionary does not
-   * list. They stay in `expected.stack` so the miss is on record.
-   */
   notInDictionary?: string[];
 }
 
@@ -97,7 +89,6 @@ export const POSTS: PostFixture[] = [
     file: "05-developer-hybrid-signing-bonus",
     expected: {
       stack: ["Python", "PostgreSQL", "JavaScript", "SQL"],
-      // the only amount is a signing bonus
       salary: undefined,
       remote: "hybrid",
       locations: ["Belgium"],
@@ -199,7 +190,6 @@ export const POSTS: PostFixture[] = [
     file: "11-fullstack-onsite-funding-only",
     expected: {
       stack: [],
-      // $125M raised and a $1B valuation are not pay
       salary: undefined,
       remote: "onsite",
       locations: ["US"],

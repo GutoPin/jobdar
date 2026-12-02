@@ -3,7 +3,6 @@ import type { JobPost } from "../lib/model";
 import { t } from "../lib/strings";
 import { detailRows, type MatchParts } from "./label";
 
-/** Every field of one post, spelled out. */
 export function JobDetail({
   job,
   match,

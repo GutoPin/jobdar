@@ -19,7 +19,6 @@ export function App() {
   const heading = useId();
 
   useEffect(() => {
-    // the browser's own time zone is the starting guess
     const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
     getProfile().then(
       (profile) => setForm(toForm(profile, here)),
@@ -40,8 +39,6 @@ export function App() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    // the form already requires each field; this is the same check the
-    // rest of the extension relies on, right before the data is stored
     const checked = ProfileSchema.safeParse(profile);
     if (!checked.success) return setState("failed");
     saveProfile(checked.data).then(

@@ -2,11 +2,9 @@ import { useEffect, useState } from "react";
 import { sendAi } from "../lib/send";
 import { t } from "../lib/strings";
 
-/** Whether the user has switched the AI on. False until the answer comes. */
 export function useAi(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    // if this fails the labels just offer nothing
     sendAi().then(setOn, () => {});
   }, []);
   return on;
@@ -14,10 +12,6 @@ export function useAi(): boolean {
 
 type Failure = keyof typeof t.ai.failed;
 
-/**
- * Asks the AI about one post, when pressed and never before. After a failure
- * it says which, and pressing it tries again.
- */
 export function AiButton({ onFill }: { onFill: () => Promise<void> }) {
   const [state, setState] = useState<"busy" | Failure>();
   return (

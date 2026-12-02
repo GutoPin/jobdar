@@ -1,4 +1,4 @@
-/* Plain CSS in px: this also runs inside a shadow root on someone else's page. */
+/* px only, lives in a shadow root */
 :host {
   all: initial;
   display: block;
@@ -8,7 +8,6 @@
   container-type: inline-size;
 }
 
-/* fixed columns, so the same answer sits at the same place on every post */
 .strip {
   display: grid;
   grid-template-columns:
@@ -34,7 +33,6 @@
   text-align: left;
 }
 
-/* with a profile: the score first, then the same columns */
 .strip[data-scored] {
   grid-template-columns:
     1.8em 5.5em minmax(0, 13em) minmax(0, 17em) 4.5em minmax(0, 1fr)
@@ -48,7 +46,6 @@
   line-height: 1.2;
 }
 
-/* why the score is what it is, under the line it explains */
 .reasons {
   margin: 0 0 6px;
   padding: 0 0 3px 8px;
@@ -86,7 +83,6 @@
   color: #a8321f;
 }
 
-/* the buttons, kept together as the last column */
 .strip .actions {
   display: flex;
   flex-wrap: wrap;
@@ -116,7 +112,6 @@
   color: #fff;
 }
 
-/* asking the AI is the lesser of the two: dashed, so Guardar stays the main one */
 .strip .ai {
   border-style: dashed;
   font-weight: 400;

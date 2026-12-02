@@ -4,10 +4,6 @@ const ROLE =
   /engineer|developer|designer|manager|scientist|architect|analyst|researcher|programmer|founder|founding|intern\b|lead\b|sre\b|devops|cto\b|head of|director|vp\b|recruiter|writer|consultant|administrator|specialist|tester|officer|sales|marketing|product|multiple (?:roles|positions)/i;
 const LINK = /^(?:https?:\/\/|www\.)/i;
 
-/**
- * Posts in these threads start with "Company | Role | Location | ..." by
- * convention, in no fixed order after the company.
- */
 export function parseHeader(line: string): {
   company?: string;
   title?: string;
@@ -21,7 +17,6 @@ export function parseHeader(line: string): {
   return { ...(company && { company }), ...(title && { title }) };
 }
 
-/** Text of a comment, with a blank line where the page starts a paragraph. */
 function textOf(node: Node): string {
   let text = "";
   for (const child of node.childNodes) {
@@ -33,7 +28,6 @@ function textOf(node: Node): string {
   return text;
 }
 
-/** The monthly "Ask HN: Who is hiring?" threads on Hacker News. */
 export const hackernews: SiteAdapter = {
   source: "hackernews",
   host: "news.ycombinator.com",
@@ -42,10 +36,7 @@ export const hackernews: SiteAdapter = {
     if (url.hostname !== this.host || url.pathname !== "/item") {
       return false;
     }
-    // "Who wants to be hired?" shares host, markup and author, but its
-    // comments are people looking for work, not job posts. And only a story
-    // has a title line: on the page of a single comment the top-level rows
-    // are replies.
+    // "who wants to be hired" has the same markup
     const title = doc.querySelector(".fatitem .titleline")?.textContent;
     return /who is hiring/i.test(title ?? "");
   },
@@ -53,9 +44,9 @@ export const hackernews: SiteAdapter = {
   posts(doc) {
     const found: FoundPost[] = [];
     for (const row of doc.querySelectorAll("tr.comtr")) {
-      // replies are indented; a job post is a top-level comment
+      // indent 0 = top level
       if (row.querySelector("td.ind")?.getAttribute("indent") !== "0") continue;
-      // dead and deleted comments keep their row but have no text
+      // dead comments have no text
       const element = row.querySelector(".commtext");
       if (!element || !row.id) continue;
       const text = textOf(element).trim();

@@ -79,7 +79,6 @@ describe("toCsv", () => {
     ]).split("\r\n");
     expect(header.split(",")).toContain("from_ai");
     expect(line).toContain('"salary, locations"');
-    // nothing for a post the AI never touched
     expect(toCsv([job()]).split("\r\n")[1]).not.toContain("salary,");
   });
 

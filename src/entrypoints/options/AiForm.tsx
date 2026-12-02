@@ -6,7 +6,6 @@ import { getAi, saveAi } from "../../storage/db";
 
 const field = "rounded-sm border border-line bg-white px-2 py-1.5 text-ink";
 
-/** Switches the AI on or off and keeps the user's key. Off until they say so. */
 export function AiForm() {
   const [settings, setSettings] = useState<AiSettings>();
   const [state, setState] = useState<"saved" | "failed" | "refused">();
@@ -26,7 +25,7 @@ export function AiForm() {
   };
 
   const save = async () => {
-    // the first thing in the click: the browser refuses to ask after a wait
+    // must be first in the click or firefox refuses
     if (settings.enabled && !(await askConsent())) {
       setState("refused");
       return;
@@ -69,7 +68,6 @@ export function AiForm() {
           type="password"
           autoComplete="off"
           spellCheck={false}
-          // switched on without a key it could do nothing
           required={settings.enabled}
           value={settings.apiKey}
           onChange={(event) => set({ apiKey: event.target.value })}
