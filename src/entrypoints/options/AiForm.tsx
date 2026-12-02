@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
 import type { AiSettings } from "../../lib/ai";
+import { askConsent } from "../../lib/consent";
 import { t } from "../../lib/strings";
 import { getAi, saveAi } from "../../storage/db";
 
@@ -8,7 +9,7 @@ const field = "rounded-sm border border-line bg-white px-2 py-1.5 text-ink";
 /** Switches the AI on or off and keeps the user's key. Off until they say so. */
 export function AiForm() {
   const [settings, setSettings] = useState<AiSettings>();
-  const [state, setState] = useState<"saved" | "failed">();
+  const [state, setState] = useState<"saved" | "failed" | "refused">();
   const heading = useId();
 
   useEffect(() => {
@@ -24,12 +25,18 @@ export function AiForm() {
     setState(undefined);
   };
 
+  const save = async () => {
+    // the first thing in the click: the browser refuses to ask after a wait
+    if (settings.enabled && !(await askConsent())) {
+      setState("refused");
+      return;
+    }
+    await saveAi({ ...settings, apiKey: settings.apiKey.trim() });
+    setState("saved");
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    saveAi({ ...settings, apiKey: settings.apiKey.trim() }).then(
-      () => setState("saved"),
-      () => setState("failed"),
-    );
+    save().catch(() => setState("failed"));
   };
 
   return (
@@ -79,10 +86,11 @@ export function AiForm() {
         </button>
         <p
           role="status"
-          className={state === "failed" ? "text-brick" : "text-sea"}
+          className={state === "saved" ? "text-sea" : "text-brick"}
         >
           {state === "saved" && t.ai.saved}
           {state === "failed" && t.ai.saveFailed}
+          {state === "refused" && t.ai.refused}
         </p>
       </div>
     </form>

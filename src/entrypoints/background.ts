@@ -1,9 +1,15 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
 import { fillJob } from "../lib/claude";
+import { hasConsent } from "../lib/consent";
 import type { StoreRequest } from "../lib/messages";
 import { StoreRequestSchema } from "../lib/schema";
 import { getAi, getProfile, savedIds, saveJob } from "../storage/db";
+
+/** The AI settings, unless the user took back their consent in the browser. */
+async function allowedAi() {
+  return (await hasConsent()) ? getAi() : undefined;
+}
 
 async function answer(request: StoreRequest) {
   switch (request.type) {
@@ -17,11 +23,11 @@ async function answer(request: StoreRequest) {
       return { profile: (await getProfile()) ?? null };
     case "jobdar/ai": {
       // yes or no: the key itself never leaves the background
-      const ai = await getAi();
+      const ai = await allowedAi();
       return { enabled: Boolean(ai?.enabled && ai.apiKey) };
     }
     case "jobdar/fill":
-      return fillJob(await getAi(), request.job, request.text);
+      return fillJob(await allowedAi(), request.job, request.text);
   }
 }
 

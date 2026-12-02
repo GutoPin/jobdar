@@ -28,7 +28,29 @@ test("the extension asks for the supported sites and nothing else", () => {
     expect(manifest.permissions).toBeUndefined();
     expect(manifest.host_permissions).toBeUndefined();
     expect(manifest.optional_host_permissions).toBeUndefined();
+    // the toolbar, the extensions page and the stores each want a size
+    expect(Object.keys(manifest.icons)).toEqual([
+      "16",
+      "32",
+      "48",
+      "96",
+      "128",
+    ]);
   }
+});
+
+test("Firefox is told that data leaves only if the user switches the AI on", () => {
+  const settings = (browser: string) =>
+    JSON.parse(readFileSync(`.output/${browser}-mv3/manifest.json`, "utf8"))
+      .browser_specific_settings;
+  expect(settings("chrome")).toBeUndefined();
+  expect(settings("firefox").gecko).toMatchObject({
+    id: "jobdar@gutopin",
+    data_collection_permissions: {
+      required: ["none"],
+      optional: ["websiteContent", "authenticationInfo"],
+    },
+  });
 });
 
 test("labels a Greenhouse job and saves it under its clean address", async ({

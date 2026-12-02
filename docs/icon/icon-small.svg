@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Jobdar</title>
+  <rect width="256" height="256" rx="56" fill="#14304a"/>
+  <path fill="#eef2f4" d="M150 107H194V147A66 66 0 0 1 62 147H106A22 22 0 0 0 150 147Z"/>
+  <circle cx="172" cy="69" r="26" fill="#3ec9b3"/>
+</svg>

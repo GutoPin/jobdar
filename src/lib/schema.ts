@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+// Zod tests whether it may use eval; an extension page may not, and logs an error
+z.config({ jitless: true });
+
 /**
  * Runtime twin of the types in `model.ts`. A type is erased when the code is
  * built, so data that arrives in a message is checked against these instead.
