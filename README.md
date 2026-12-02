@@ -8,18 +8,25 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/demo.gif" alt="saving two posts from a Hacker News thread and moving one to Applied on the board" width="860">
+  <img src="docs/screenshots/demo.gif" alt="filtering a Hacker News thread, dismissing a post, saving two and moving one to Applied on the board" width="860">
 </p>
 
-Jobdar is a Chrome and Firefox extension that puts a line above each job post: the stack, the salary, whether
-it is remote, where they hire from, the time zone and visa sponsorship. It works on Hacker News "Who is
-hiring?" threads and on job pages hosted by Greenhouse, Lever and Ashby. The interface is in Spanish.
+Jobdar reads job posts in Chrome and Firefox. On Hacker News "Who is hiring?" threads and on pages hosted
+by Greenhouse, Lever and Ashby it adds a line above the post: stack, salary, remote or not, where they hire
+from, time zone, visa. On any other site, click the icon. The interface is in Spanish.
 
-![A job post on Hacker News with the Jobdar label above it](docs/screenshots/thread.png)
+![A thread on Hacker News with the filter bar and a label on each post](docs/screenshots/thread.png)
 
-Posts can be saved to a board (Saved, Applied, Interview, Offer, Rejected) with notes, search and filters,
-and the board exports to CSV or JSON. With a profile filled in, each post also gets a score from 0 to 100
-and the reasons for it: "4/6 de tu stack, remoto, no acepta LATAM".
+With a profile filled in, every post gets a score from 0 to 100 with its reasons: "4/6 de tu stack, remoto,
+no acepta LATAM".
+
+A thread has a bar on top. Keep only the posts that accept your country, search them, dismiss the ones you
+do not want, and come back tomorrow for the new ones.
+
+Saved posts go to a board (Saved, Applied, Interview, Offer, Rejected) with notes. After ten days without
+moving an application, it asks you to follow up. CSV and JSON export; JSON can be imported again.
+
+![The board](docs/screenshots/board.png)
 
 ## Why
 
@@ -28,10 +35,9 @@ of them say remote. Four of those ten rule out all of Latin America, a fifth tak
 there, and four give no salary. They were picked to give the parsers hard cases, so this is no survey of the
 market, but finding each of those things out meant reading the post.
 
-Jobdar reads posts with a dictionary of technologies and parsers for salary, work mode, location and visa.
-They get things wrong at times, so every value they find is shown next to the post it came from. If they
-find no salary, work mode or location, an optional step can send that one post to the Claude API with your
-own key. It is off by default.
+The reading is done by a dictionary of technologies and a set of parsers. They get things wrong at times, so
+every value is shown next to the post it came from. If they find no salary, work mode or location, an
+optional step can send that one post to the Claude API with your own key. It is off by default.
 
 ## Install
 
@@ -49,16 +55,55 @@ Chrome: open `chrome://extensions`, turn on Developer mode, choose Load unpacked
 Firefox: open `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and pick
 `.output/firefox-mv3/manifest.json`.
 
-Then open the extension's options to fill in your profile.
+Firefox drops a temporary add-on when it closes, so there you load it again each time.
+
+## Use
+
+### 1. Fill in your profile
+
+Click the Jobdar icon and choose "Completa tu perfil". Your country and stack are what the score depends on
+most. The minimum salary is optional. Reload any job page that was already open.
 
 ![The profile page](docs/screenshots/profile.png)
+
+### 2. Read a hiring thread
+
+Open the month's "Ask HN: Who is hiring?". Each post gets a line:
+
+| On the line       | Meaning                                                       |
+| ----------------- | ------------------------------------------------------------- |
+| Green bar         | 70 or more                                                    |
+| Red bar           | 20 or less; a post that rules you out never gets more than 20 |
+| Gray bar          | In between, or no profile yet                                 |
+| "Solo EE. UU."    | They hire from there only                                     |
+| "3/6 de tu stack" | The post names six technologies and you know three            |
+| "Nueva"           | Posted since your last visit                                  |
+
+The bar on top filters the thread. "Mostrar" keeps the posts that accept your country, or the ones that score
+70 or more. "Contiene" searches the text. "Descartar" hides a post; "Ver descartadas" brings it back. A
+thread with several pages is filtered one page at a time.
+
+### 3. Read a job anywhere else
+
+Greenhouse, Lever and Ashby pages get the same line. On a company's own site, click the icon:
+
+<img src="docs/screenshots/popup.png" alt="The popup with the score, its reasons and what the post says" width="320">
+
+On a thread, click a post's line first and the popup shows that one.
+
+### 4. Keep track of it
+
+"Guardar" puts a post on the board, which opens from the popup. Drag cards between columns or use their
+menu, and write notes on them. "Toca dar seguimiento" lists what has been in Applied or Interview for ten
+days. Export a JSON now and then: it is the only backup, because nothing is kept outside your browser.
 
 ## Privacy
 
 - No server, no account, no analytics. Saved posts, your profile and your settings are kept in the
   browser's own storage for the extension.
-- The extension only reads the page you have open, and only on `news.ycombinator.com/item`,
-  `job-boards.greenhouse.io`, `jobs.lever.co` and `jobs.ashbyhq.com`. It asks for no other permission.
+- It reads `news.ycombinator.com/item`, `job-boards.greenhouse.io`, `jobs.lever.co` and
+  `jobs.ashbyhq.com` when you open them. Anywhere else it reads the tab you are on when you click its icon
+  (`activeTab` and `scripting`), and nothing before that.
 - It makes no network requests, with one exception that is off by default. If you switch on the
   optional AI and enter your own Claude API key, pressing "Completar con IA" on a post sends the text
   of that one post to the Claude API (Anthropic). Your profile and your saved posts are not sent.
@@ -71,17 +116,14 @@ The full text is in [docs/privacy.md](docs/privacy.md).
 ## Limitations
 
 - It reads English posts best. Spanish is covered in part.
-- Cities are not known yet: "New York or Toronto" gives no location limit. US states are not read
-  either.
-- Salaries are compared only in the currency of your minimum salary. There is no currency conversion.
-- The time zone in your profile is stored but does not change the score yet.
-- LinkedIn is not supported: its rules forbid extensions that change how the page looks. Wellfound is not
-  supported either. Job boards embedded in a company's own domain are not read.
+- A city next to "remote" sets no limit, since it may only be where the company is.
+- Exchange rates are from one day and written in the code. ARS, CLP, COP and PEN are not converted.
+- LinkedIn is not read: its rules forbid extensions that scrape or change the page.
 - A site can change its HTML at any time. When an adapter stops finding the post, a generic reader
   takes over and gets less.
 - The optional AI has only been run against a stand-in for the API, never with a real key.
-- In Firefox, Hacker News, the board and the profile have been checked by hand. The other sites and the
-  AI have not, and the browser tests run in Chromium only.
+- The browser tests run in Chromium and do not cover the toolbar icon, which was checked by hand in
+  Chromium and Firefox. The rest of Firefox was too, except for the AI's answers.
 
 ## Development
 

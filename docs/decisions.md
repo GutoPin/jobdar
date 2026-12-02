@@ -11,7 +11,7 @@ source, generates `manifest.json` from the files in `src/entrypoints/` (so the m
 from the code) and reloads the extension during development. The alternatives were CRXJS (a Vite
 plugin aimed mainly at Chrome), Plasmo (same idea, but built on Parcel, while Vitest already puts
 Vite in this project) and a hand-written manifest with plain Vite (full control, but every browser
-difference becomes our code). Cost: WXT is still 0.x, so a minor version can break things, and the
+difference becomes code of this repo). Cost: WXT is still 0.x, so a minor version can break things, and the
 folder layout follows its rules.
 
 ### Firefox also builds as Manifest V3
@@ -73,8 +73,14 @@ post and say little about fit.
 That means next to the word remote ("Remote (US)", "US Remote"), as a header field of its own, in
 the header of an office job, or in a sentence about who may apply ("must be based in", "US
 citizens"). A country in the company description does not count. `acceptsLatam` is `false` only when
-every stated limit leaves Latin America out, and `unknown` when the post states none. Cost: there is
-no list of cities, so "Berlin | ONSITE" yields no location.
+every stated limit leaves Latin America out, and `unknown` when the post states none.
+
+### A city names the country of an office, and nothing else
+
+"Berlin | ONSITE" gives Germany, and "must reside in Texas" gives the US. "New York | Remote" gives no
+limit: the city may only be where the company is, and a wrong limit hides a job. Names that are also
+words or technologies (Phoenix, Nice, Reading) are not in the list, nor is Georgia. State codes count
+only when they are not a country's too, so "Tel Aviv, IL" is not in Illinois.
 
 ### Time zone phrases are removed before looking for places
 
@@ -159,8 +165,7 @@ own origin. The popup and the board use the same fonts so the three surfaces loo
 ### Fixed columns in the label
 
 Work mode, place, salary, visa and stack sit at the same horizontal position on every post, so one
-answer can be read down the whole thread. Color marks two answers only (who may apply, visa) and
-always next to words, never alone. Below 620 px the columns fold.
+answer can be read down the whole thread. Color always goes next to words, never alone. Below 620 px the columns fold.
 
 ### A post is selected by clicking its label or tabbing into it
 
@@ -169,9 +174,9 @@ The popup asks the tab which post is selected; with none, it gets the first one 
 
 ### The popup talks to the tab with `tabs.sendMessage`
 
-It needs no permission, and it fails cleanly on a page the extension does not read, which is how the
-popup knows to show its empty state. The answer is checked with Zod before use, because it was built
-from a web page.
+On the four sites the content script answers with the selected post, and no permission is needed for
+that. On any other page nobody answers, and the popup reads the tab itself (Phase 8). Either way the
+post is checked with Zod before use, because it was built from a web page.
 
 ### Dependencies added
 
@@ -243,9 +248,7 @@ does not move the card.
 
 ### The salary filter is "states a salary"
 
-Saved salaries mix currencies and pay periods, and comparing them needs exchange rates: a network
-call, which the extension does not make, or a table that goes stale. A real comparison belongs to
-Phase 5, against the currency of the user's profile.
+Saved salaries mix currencies and pay periods. The comparison with your minimum is part of the score.
 
 ### CSV follows RFC 4180 and disarms formulas
 
@@ -253,10 +256,10 @@ A cell that starts with `=`, `+`, `-`, `@`, tab or return gets an apostrophe in 
 spreadsheet would run it and the text came from a web page. The download adds a byte-order mark so
 Excel reads accents. Export writes everything saved, whatever the filters show.
 
-### Still no permissions
+### The board needs no permission
 
-Downloads use a link to an in-memory file, and the board opens from a plain link, so the manifest
-asks for nothing beyond the content script's site.
+Downloads use a link to an in-memory file, and the board opens from a plain link, so neither needs
+a permission.
 
 ### `fake-indexeddb` for tests
 
@@ -324,7 +327,8 @@ its first child: zero of six, against one of six for the bare page.
 ### A generic reader for when a site changes
 
 It reads the `JobPosting` data many sites publish for search engines and, failing that, the first
-heading and the main content. It is used when an adapter recognises the address but finds nothing.
+heading and the main content. It is used when an adapter recognises the address but finds nothing, and
+by the popup on any other site.
 On a site that draws itself it waits three seconds first: a page that is still loading has not
 failed. It is never used on a Hacker News thread, where reading the whole page as one post would be
 a guess.
@@ -336,9 +340,8 @@ repeats the job's header.
 
 ### The manifest names whole hosts for the three boards
 
-The script has to be there already when a job opens from the list without loading a page. It still
-asks for no permissions; a test reads both built manifests and compares their hosts with the list of
-adapters.
+The script has to be there already when a job opens from the list without loading a page. A test
+reads both built manifests and compares their hosts with the list of adapters.
 
 ### Fixtures are real pages, trimmed
 
@@ -354,10 +357,8 @@ manual check, not part of CI.
 
 ### Known misses
 
-Cities are still unknown: "New York, NY / Toronto" gives no limit, and neither does "Bangalore,
-India" on a remote role. US states are not read ("California, Washington, and Oregon only"). "Middle
-Eastern timezones" comes out as "Eastern timezones". Boards embedded in a company's own domain are
-not read. The generic reader puts its label next to the heading, which on a redesigned Greenhouse
+A city next to "remote" gives no limit. "California, Washington, and Oregon only" in the body is not
+read. Boards embedded in a company's own domain get no label; the popup reads them. The generic reader puts its label next to the heading, which on a redesigned Greenhouse
 could trip the same React check.
 
 ### LinkedIn is left out
@@ -367,10 +368,10 @@ extensions that "scrape, modify the appearance of, or automate activity" on the 
 who use them risk losing their account. The label changes how the page looks. Someone looking for a job
 cannot afford that risk for a summary line.
 
-### Wellfound is left out for now
+### Wellfound has no adapter
 
-It shows jobs to a logged-in session only, and its terms restrict copying content. Saving a post would
-copy part of it.
+It shows jobs to a logged-in session only, so there is no public page to test against, and its terms
+restrict copying content. Nothing happens there unless the icon is clicked.
 
 ## Phase 5 · Fit with the profile
 
@@ -378,7 +379,8 @@ copy part of it.
 
 Stack 40, location 25, remote 20, salary 15. Each question gets all of its weight when the post
 fits, none when it does not, and half when the post does not say. A post silent about pay is not as
-bad as one that pays too little, and not as good as one that pays enough.
+bad as one that pays too little, and not as good as one that pays enough. A fifth question, the time
+zone, came later and is described below.
 
 ### Stack is the share of the post's technologies that are in the profile
 
@@ -404,18 +406,23 @@ post open to "LATAM" or "Americas" is open to someone in Peru. The answer is "no
 in the post matches and the post really did set a limit. A list the post left open ("US and many
 other countries") stays unknown.
 
-### Salaries are compared per year and only in the same currency
+### Salaries are compared per year, across currencies
 
-A month counts as a twelfth of a year and an hour as one of 2080. There are no exchange rates: they
-would need a network request or go stale. The top of the post's range is what is compared with the
-minimum. "From 50k" below the minimum is unknown, because it says where pay starts and not where it
-stops.
+A month counts as a twelfth of a year and an hour as one of 2080. Other currencies are converted with the
+European Central Bank's rates of one day, written in `match/rates.ts`. A fetch would be a network
+request. Rates go stale, so a converted amount within 10% of the minimum says nothing either way. The
+bank publishes no rate for ARS, CLP, COP or PEN, and those are not converted.
 
-### The time zone is kept but not scored
+The top of the post's range is what is compared with the minimum. "From 50k" below the minimum is
+unknown, because it says where pay starts and not where it stops.
 
-The profile has one, as the data model says. What a post says about time zones is free text ("EST
-±3h", "overlap with CET mornings") and comparing it with a zone name would be guessing. The form
-says so next to the field.
+### The time zone counts when the post names one
+
+`match/timezone.ts` turns what a post says ("EST ±3h", "PT to ET", "Berlin timezone") into a range of
+offsets and counts the hours to the profile's zone. Up to four is a fit. It weighs 10 on top of the
+other 100, and only when the post names a zone that can be placed; otherwise the score is the one it
+would be without it. "IST" is left out because it is three zones. Offsets are the winter ones, so a
+distance can be an hour off in summer.
 
 ### The score is worked out when it is shown and never stored
 
@@ -464,7 +471,7 @@ script can only ask "is the AI on?" and gets yes or no.
 
 ### One provider: the Claude API, with the user's own key
 
-The request goes straight from the background to `api.anthropic.com`. There is no server of ours in
+The request goes straight from the background to `api.anthropic.com`. There is no Jobdar server in
 between.
 
 ### No new permission
@@ -584,10 +591,10 @@ Firefox logged an error on every page of the extension. `jitless` skips the chec
 
 ### Firefox, checked by hand
 
-Firefox 159 with the build loaded as a temporary add-on: sixteen labels on the saved thread, a post
-saved and still saved after a reload, a profile saved, a card moved on the board with a note, the
-popup's empty state, and no errors in the console. The optional AI and the three job boards were not
-tried there. None of this runs in CI.
+Firefox 159 with the build loaded as a temporary add-on and the saved pages served locally: labels on
+Hacker News, Greenhouse, Lever and Ashby, the thread bar filtering, the board, the profile, and the
+toolbar icon clicked on an unknown site, on LinkedIn (refused) and on Lever. No errors in the console.
+The AI's consent was tried there too, but not an answer from the API. None of this runs in CI.
 
 ### Firefox asks before the AI sends anything
 
@@ -603,3 +610,53 @@ Looked up in December 2026. Teal (200,000 users) is a tracker with résumé tool
 mentions salary. HN Hiring Pro (302 users) filters a hiring thread by keyword. Neither listing mentions
 telling people whether they can apply from their country, so that stays ahead of the salary on the
 label. Both are in English; this interface stays in Spanish.
+
+## Phase 8 · Every day
+
+### The thread bar
+
+A "Who is hiring?" thread has several hundred posts. The bar hides the ones that do not fit instead of
+reordering them, so the thread stays as Hacker News drew it. Hiding a post hides its replies, and
+the dead comments after it. The filter
+is remembered; the search text is not.
+
+### What counts as new
+
+The first time a thread is opened its posts are recorded and none is new. After that, a post that was not
+there is new for twelve hours, so a reload does not clear the mark. The first batch never is. Only ids and dates are stored, and
+they are deleted after four months.
+
+### A dismissed post is hidden, not deleted
+
+It can be brought back from the bar. There is no confirmation for that reason.
+
+### The date of a status
+
+`statusAt` changes when a post moves to another column. `updatedAt` could not be used: it also changes
+with the notes. Ten days in Applied or Interview with no move is when the board asks for a follow-up.
+Posts saved before this have no date and say nothing until they are moved.
+
+### Import takes all of a file or none of it
+
+Every post is checked with Zod and one bad one rejects the file. A post that is already on the board is
+replaced only by a newer copy, so importing an old backup loses nothing.
+
+### `activeTab` and `scripting`, to read any page on a click
+
+The manifest had no permissions. These two let the popup read the tab its icon is clicked on, at that
+moment, and show no warning when installing. The alternative was access to every site. The page is read
+once and not changed. LinkedIn is refused inside the page, before anything is read.
+
+The page has to look like a job: either it publishes a schema.org `JobPosting`, or two of stack, work
+mode, salary and place were found. Cost: some pages that are not jobs will pass.
+
+### The bar's color is the verdict
+
+Green from 70, red when the post rules you out, gray in between. The score and the reasons say the same
+in words.
+
+### The toolbar click, checked by hand
+
+Playwright cannot click the toolbar, so its test hands the popup the page's HTML. The icon's action was
+run apart in Chromium 159, through DevTools, and clicked in Firefox 159. In Chromium the tab could not be
+read before the action and could after. Branded Chrome was not tried.
