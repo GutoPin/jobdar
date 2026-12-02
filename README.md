@@ -1,29 +1,37 @@
-# Jobdar
+<h1 align="center">Jobdar</h1>
 
-A Chrome and Firefox extension for reading job posts. It puts one line above each post with the stack,
-the salary, whether it is remote, where they hire from, the time zone and visa sponsorship.
+<p align="center">See whether you can apply before you read the job post.</p>
+
+<p align="center">
+  <a href="https://github.com/GutoPin/jobdar/actions/workflows/ci.yml"><img src="https://github.com/GutoPin/jobdar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/GutoPin/jobdar" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/demo.gif" alt="saving two posts from a Hacker News thread and moving one to Applied on the board" width="860">
+</p>
+
+Jobdar is a Chrome and Firefox extension that puts a line above each job post: the stack, the salary, whether
+it is remote, where they hire from, the time zone and visa sponsorship. It works on Hacker News "Who is
+hiring?" threads and on job pages hosted by Greenhouse, Lever and Ashby. The interface is in Spanish.
 
 ![A job post on Hacker News with the Jobdar label above it](docs/screenshots/thread.png)
 
-It works on Hacker News "Who is hiring?" threads and on job pages hosted by Greenhouse, Lever and Ashby.
-The interface is in Spanish.
-
-You can save a post to a board in the browser (Saved, Applied, Interview, Offer, Rejected), with notes,
-search and filters, and export the board to CSV or JSON. If you fill in a profile, each post gets a score
-from 0 to 100 with the reasons next to it: "4/6 de tu stack · remoto · no acepta LATAM".
-
-![Saving two posts and moving one to Applied](docs/screenshots/demo.gif)
+Posts can be saved to a board (Saved, Applied, Interview, Offer, Rejected) with notes, search and filters,
+and the board exports to CSV or JSON. With a profile filled in, each post also gets a score from 0 to 100
+and the reasons for it: "4/6 de tu stack · remoto · no acepta LATAM".
 
 ## Why
 
-Looking for remote work from Latin America means reading a post to the end to learn that "remote" meant
-"remote, US only". The salary is in the last paragraph or missing, and the time zone is a side note. I
-wanted to know that before reading, on the page where the post already is.
+A post can say "remote" and still not be open to you. The tests use 15 real posts from Hacker News, and ten
+of them say remote. Four of those ten rule out all of Latin America, a fifth takes Brazil but no other country
+there, and four give no salary. They were picked to give the parsers hard cases, so this is no survey of the
+market, but finding each of those things out meant reading the post.
 
-The reading is done with plain rules: a dictionary of technologies with their aliases, and parsers for
-salary, work mode, location and visa. They are pure functions, tested against real posts saved as
-fixtures. An optional step sends one post to the Claude API, with your own key, when the rules find no
-salary, work mode or location. It is off by default.
+Jobdar reads posts with a dictionary of technologies and parsers for salary, work mode, location and visa.
+They get things wrong at times, so every value they find is shown next to the post it came from. If they
+find no salary, work mode or location, an optional step can send that one post to the Claude API with your
+own key. It is off by default.
 
 ## Install
 
