@@ -262,6 +262,11 @@ asks for nothing beyond the content script's site.
 Node has no IndexedDB; this lets the storage tests run with the rest instead of only inside a
 browser.
 
+### Removing a saved post asks first
+
+The notes go with it and there is no undo. A label that was already open keeps saying "Guardada" until
+its page is reloaded.
+
 ## Phase 4 · More sites
 
 ### An adapter writes the text the way a Hacker News post is written
@@ -552,3 +557,48 @@ For a post that is not saved, a reload forgets the answer, and asking again cost
 reload the label of a saved post shows what the heuristics find while the board keeps the AI's
 answer. The popup shows the marks but has no button of its own. The key is stored as plain text in
 the extension's own storage, like everything an extension stores.
+
+## Phase 7 · Launch
+
+### Two drawings of the icon
+
+A `j` whose dot is the blip and whose tail has a radar arc. At 16 and 32 px the arc turns to mush, so
+those two sizes use a drawing without it. The sources are in `docs/icon`, the PNGs in `public/icon`,
+and a test checks that both manifests list the five sizes.
+
+### Screenshots come from the saved pages
+
+Same fixtures as the browser tests, with company names already replaced. A screenshot of a live
+thread would publish other people's posts and names.
+
+### The sources archive is an allow list
+
+Mozilla asks for the sources of a bundled extension. By default WXT packs almost every file in the
+folder, local notes included. `wxt.config.ts` names what the build needs and nothing else.
+
+### Zod runs without eval
+
+Zod checks once whether it may build code at run time. The extension's security policy forbids it, so
+Firefox logged an error on every page of the extension. `jitless` skips the check.
+
+### Firefox, checked by hand
+
+Firefox 159 with the build loaded as a temporary add-on: sixteen labels on the saved thread, a post
+saved and still saved after a reload, a profile saved, a card moved on the board with a note, the
+popup's empty state, and no errors in the console. The optional AI and the three job boards were not
+tried there. None of this runs in CI.
+
+### Firefox asks before the AI sends anything
+
+Since Firefox 140 an extension declares in its manifest what data leaves the browser, and Firefox asks
+the user. Jobdar declares none as required and two kinds as optional: the content of the page (one post)
+and authentication data (the user's own API key). The question appears when the AI is switched on. The
+background checks the answer on every request, so taking it back in Firefox's settings turns the AI off.
+Cost: Firefox before 140 is not supported. Chrome has no such prompt; there the switch is the consent.
+
+### What other extensions do
+
+Looked up in December 2026. Teal (200,000 users) is a tracker with résumé tools, and its listing
+mentions salary. HN Hiring Pro (302 users) filters a hiring thread by keyword. Neither listing mentions
+telling people whether they can apply from their country, so that stays ahead of the salary on the
+label. Both are in English; this interface stays in Spanish.
