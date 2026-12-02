@@ -14,7 +14,7 @@ import {
 const INSIDE_DESCRIPTION =
   ".job__description > div:first-child > [data-jobdar]:first-child";
 
-test("the extension asks for the supported sites and nothing else", () => {
+test("the extension asks for the supported sites, and the tab its icon is clicked on", () => {
   for (const browser of ["chrome", "firefox"]) {
     const manifest = JSON.parse(
       readFileSync(`.output/${browser}-mv3/manifest.json`, "utf8"),
@@ -24,7 +24,7 @@ test("the extension asks for the supported sites and nothing else", () => {
         script.matches.map((pattern) => new URL(pattern.replace("*", "")).host),
     );
     expect(hosts.sort()).toEqual(ADAPTERS.map(({ host }) => host).sort());
-    expect(manifest.permissions).toBeUndefined();
+    expect(manifest.permissions).toEqual(["activeTab", "scripting"]);
     expect(manifest.host_permissions).toBeUndefined();
     expect(manifest.optional_host_permissions).toBeUndefined();
     expect(Object.keys(manifest.icons)).toEqual([

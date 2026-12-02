@@ -83,7 +83,7 @@ export const t = {
   },
 
   noPost:
-    "Abre una oferta en Greenhouse, Lever o Ashby, o un hilo «Who is hiring?» de Hacker News.",
+    "Esta página no parece una oferta. Abre una y pulsa el ícono de Jobdar otra vez. LinkedIn no se puede leer: sus reglas lo prohíben.",
   noTitle: "Oferta sin título",
   notStated: "No lo dice",
   yes: "Sí",
@@ -237,7 +237,7 @@ export const t = {
     `¿Quitar ${name} del tablero? Sus notas también se borran.`,
   notes: "Notas",
   emptyBoard:
-    "Todavía no hay ofertas guardadas. Abre una oferta en Greenhouse, Lever o Ashby, o un hilo «Who is hiring?» de Hacker News, y pulsa Guardar.",
+    "Todavía no hay ofertas guardadas. Abre una oferta en cualquier web, o un hilo «Who is hiring?» de Hacker News, y pulsa Guardar.",
   noMatch: "Ninguna oferta guardada coincide con estos filtros.",
   loadFailed: "No se pudieron leer las ofertas guardadas. Recarga la página.",
 };

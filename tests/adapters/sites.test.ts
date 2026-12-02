@@ -126,7 +126,9 @@ describe("generic reader", () => {
       company: LEVER.company,
       title: LEVER.title,
     });
-    expect(post?.text.split("\n")[0]).toBe(`${LEVER.company} | ${LEVER.title}`);
+    expect(post?.text.split("\n")[0]).toContain(
+      `${LEVER.company} | ${LEVER.title}`,
+    );
     expect(post?.text).not.toContain("cookies");
     const job = extractJob(post?.text ?? "", {
       url: LEVER.url,

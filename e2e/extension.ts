@@ -67,6 +67,17 @@ function answer(url: URL): { body: string; csp?: string } | undefined {
               .replaceAll("data-qa", "data-x")
           : lever,
       };
+    case "acme.example":
+      return {
+        body: `<script type="application/ld+json">${JSON.stringify({
+          "@type": "JobPosting",
+          title: "Backend Engineer",
+          hiringOrganization: { name: "Acme" },
+          jobLocationType: "TELECOMMUTE",
+          applicantLocationRequirements: { name: "PE" },
+          description: "<p>We use Go.</p>",
+        })}</script><h1>Backend Engineer</h1>`,
+      };
     case "jobs.ashbyhq.com":
       return {
         csp: CSP.ashby,

@@ -74,7 +74,38 @@ test("the popup says what to open on a page it does not read", async ({
   const popup = await context.newPage();
   await popup.goto(`${extension}/popup.html`);
   await expect(
-    popup.getByText("Abre una oferta en Greenhouse, Lever o Ashby"),
+    popup.getByText("Esta página no parece una oferta"),
   ).toBeVisible();
   await expect(popup.getByRole("button")).toHaveCount(0);
+});
+
+test("the popup reads and saves a job on any site", async ({
+  context,
+  extension,
+}) => {
+  const page = await context.newPage();
+  await page.goto("https://acme.example/jobs?id=7&utm_source=x");
+  await expect(page.locator("[data-jobdar]")).toHaveCount(0);
+
+  // a test cannot click the toolbar icon, which is what grants the tab
+  const source = { url: page.url(), html: await page.content() };
+  const popup = await context.newPage();
+  await popup.addInitScript((result) => {
+    // @ts-expect-error only the id is read
+    chrome.tabs.query = async () => [{ id: 1 }];
+    // @ts-expect-error only the result is read
+    chrome.scripting.executeScript = async () => [{ result }];
+  }, source);
+  await popup.goto(`${extension}/popup.html`);
+  await expect(popup.getByRole("heading", { level: 1 })).toHaveText("Acme");
+  await expect(row(popup, "Ubicación")).toHaveText("Perú");
+  await popup.getByRole("button", { name: "Guardar" }).click();
+  await expect(popup.getByRole("button", { name: "Guardada" })).toBeVisible();
+
+  const board = await context.newPage();
+  await board.goto(`${extension}/dashboard.html`);
+  await expect(board.getByRole("link", { name: "Acme" })).toHaveAttribute(
+    "href",
+    "https://acme.example/jobs?id=7",
+  );
 });

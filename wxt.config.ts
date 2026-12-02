@@ -10,6 +10,7 @@ export default defineConfig({
     name: "Jobdar",
     description:
       "Muestra el stack, el salario, la modalidad y desde dónde contratan en la oferta que estás viendo.",
+    permissions: ["activeTab", "scripting"],
     ...(browser === "firefox" && {
       browser_specific_settings: {
         gecko: {

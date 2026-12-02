@@ -4,7 +4,7 @@ import type { FoundPost } from "./types";
 const text = (value: unknown) =>
   typeof value === "string" ? clean(value) : undefined;
 
-function jobPosting(doc: Document): Record<string, unknown> | undefined {
+export function jobPosting(doc: Document): Record<string, unknown> | undefined {
   for (const script of doc.querySelectorAll(
     'script[type="application/ld+json"]',
   )) {
@@ -18,6 +18,43 @@ function jobPosting(doc: Document): Record<string, unknown> | undefined {
       // not json, skip
     }
   }
+}
+
+const REGION = new Intl.DisplayNames("en", { type: "region" });
+
+type Loose = Record<string, unknown> | undefined | null;
+const list = (value: unknown) => [value].flat() as Loose[];
+
+function country(value: unknown): string | undefined {
+  const name = text((value as Loose)?.name) ?? text(value);
+  return name && /^[A-Z]{2}$/.test(name) ? REGION.of(name) : name;
+}
+
+function whereOf(posting: Record<string, unknown>): string | undefined {
+  const limits = list(posting.applicantLocationRequirements)
+    .map(country)
+    .filter(Boolean)
+    .join(", ");
+  if (posting.jobLocationType === "TELECOMMUTE") {
+    return limits ? `Remote (${limits})` : "Remote";
+  }
+  const offices = list(posting.jobLocation).map((place) => {
+    const address = place?.address as Loose;
+    return [text(address?.addressLocality), country(address?.addressCountry)]
+      .filter(Boolean)
+      .join(", ");
+  });
+  return offices.filter(Boolean).join(" / ");
+}
+
+function payOf(posting: Record<string, unknown>): string | undefined {
+  const pay = posting.baseSalary as Loose;
+  const value = pay?.value as Loose;
+  const low = Number(value?.minValue ?? value?.value);
+  const high = Number(value?.maxValue ?? value?.value);
+  const unit = text(value?.unitText)?.toLowerCase();
+  if (!(low > 0 && high > 0) || !text(pay?.currency) || !unit) return undefined;
+  return `${pay?.currency} ${low} - ${pay?.currency} ${high} per ${unit}`;
 }
 
 export const generic = {
@@ -41,7 +78,10 @@ export const generic = {
       return [
         {
           element,
-          text: withHeader([company, title], body),
+          text: withHeader(
+            [company, title, whereOf(posting), payOf(posting)],
+            body,
+          ),
           url: link,
           ...(company && { company }),
           ...(title && { title }),
