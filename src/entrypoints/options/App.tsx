@@ -94,7 +94,7 @@ export function App() {
           >
             <option value="">{t.profile.chooseCountry}</option>
             {COUNTRIES.map((country) => ({ country, name: t.place(country) }))
-              .sort((a, b) => a.name.localeCompare(b.name, "es"))
+              .sort((a, b) => a.name.localeCompare(b.name, t.lang))
               .map(({ country, name }) => (
                 <option key={country} value={country}>
                   {name}

@@ -196,10 +196,10 @@ Playwright cannot reach the popup the toolbar opens, and the same page opened as
 as the active tab. The test replaces that one answer ("the active tab is the thread") and leaves the
 rest real: the message to the content script, the rendering and the save.
 
-### Interface texts live in `src/lib/strings.ts`, in Spanish
+### Interface texts live in one place
 
-One file to review and, later, to translate. Place names are translated only when shown: saved
-posts and exports keep the names the extractors give.
+`src/lib/strings` has one file per language. Place names are translated only when shown: saved posts and
+exports keep the names the extractors give.
 
 ## Phase 3 · Saving and the board
 
@@ -384,7 +384,7 @@ zone, came later and is described below.
 
 ### Stack is the share of the post's technologies that are in the profile
 
-"4/6 de tu stack" means the post names six and four of them are in the profile; hovering the text
+"4/6 of your stack" means the post names six and four of them are in the profile; hovering the text
 says so in full. The other reading, the share of the profile that the post uses, would lower the
 score of anyone with a long profile.
 
@@ -609,7 +609,7 @@ Cost: Firefox before 140 is not supported. Chrome has no such prompt; there the 
 Looked up in December 2026. Teal (200,000 users) is a tracker with résumé tools, and its listing
 mentions salary. HN Hiring Pro (302 users) filters a hiring thread by keyword. Neither listing mentions
 telling people whether they can apply from their country, so that stays ahead of the salary on the
-label. Both are in English; this interface stays in Spanish.
+label. Both are in English.
 
 ## Phase 8 · Every day
 
@@ -659,6 +659,13 @@ in words.
 
 Without a profile there is no score, and nothing else says that the icon is where to start. It opens once,
 on install and not on updates. `tabs.create` needs no permission.
+
+### Spanish and English, by the browser's language
+
+Any Spanish gives Spanish and the rest gets English. There is no setting to change it. The English file is
+typed against the Spanish one, so a missing text does not compile. The browser tests run in Spanish, with
+one that repeats the main path in English. Cost: someone who keeps their browser in English cannot choose
+Spanish.
 
 ### The toolbar click, checked by hand
 

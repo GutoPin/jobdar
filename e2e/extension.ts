@@ -91,11 +91,11 @@ export const test = base.extend<{
   context: BrowserContext;
   extension: string;
 }>({
-  // biome-ignore lint/correctness/noEmptyPattern: playwright needs it
-  context: async ({}, use) => {
+  context: async ({ locale }, use) => {
     const context = await chromium.launchPersistentContext("", {
       // the default shell has no extensions
       channel: "chromium",
+      locale,
       args: [
         `--disable-extensions-except=${built}`,
         `--load-extension=${built}`,

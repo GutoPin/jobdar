@@ -34,8 +34,8 @@ never includes your API key.
 
 The AI is off unless you switch it on and enter your own Claude API key.
 
-When it is on, posts that are missing a salary, work mode or location show a button, "Completar con
-IA". When you press it, the text of that one post is sent from your browser to the Claude API, operated
+When it is on, posts that are missing a salary, work mode or location show a button, "Fill in with
+AI". When you press it, the text of that one post is sent from your browser to the Claude API, operated
 by Anthropic, together with your API key. Nothing is sent until you press the button, and only that
 post is sent. Your profile, saved posts and notes never are.
 

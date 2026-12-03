@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { JobPost } from "../../src/lib/model";
 import { t } from "../../src/lib/strings";
 import type { Match } from "../../src/match/score";
 import { detailRows, labelParts, matchParts } from "../../src/ui/label";
+
+vi.hoisted(() => vi.stubGlobal("navigator", { language: "es" }));
 
 const job = (over: Partial<JobPost> = {}): JobPost => ({
   id: "1",

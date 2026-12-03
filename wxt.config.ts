@@ -8,8 +8,8 @@ export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   manifest: ({ browser }) => ({
     name: "Jobdar",
-    description:
-      "Muestra el stack, el salario, la modalidad y desde dónde contratan en la oferta que estás viendo.",
+    description: "__MSG_description__",
+    default_locale: "en",
     permissions: ["activeTab", "scripting"],
     ...(browser === "firefox" && {
       browser_specific_settings: {

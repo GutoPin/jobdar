@@ -13,12 +13,13 @@
 
 Jobdar reads job posts in Chrome and Firefox. On Hacker News "Who is hiring?" threads and on pages hosted
 by Greenhouse, Lever and Ashby it adds a line above the post: stack, salary, remote or not, where they hire
-from, time zone, visa. On any other site, click the icon. The interface is in Spanish.
+from, time zone, visa. On any other site, click the icon. The interface is in Spanish if
+your browser is, and in English otherwise.
 
 ![A thread on Hacker News with the filter bar and a label on each post](docs/screenshots/thread.png)
 
-With a profile filled in, every post gets a score from 0 to 100 with its reasons: "4/6 de tu stack, remoto,
-no acepta LATAM".
+With a profile filled in, every post gets a score from 0 to 100 with its reasons: "4/6 of your stack,
+remote, does not accept LATAM".
 
 A thread has a bar on top. Keep only the posts that accept your country, search them, dismiss the ones you
 do not want, and come back tomorrow for the new ones.
@@ -61,7 +62,7 @@ Firefox drops a temporary add-on when it closes, so there you load it again each
 
 ### 1. Fill in your profile
 
-Click the Jobdar icon and choose "Completa tu perfil". Your country and stack are what the score depends on
+It opens when you install Jobdar; later it is in the icon's popup. Your country and stack are what the score depends on
 most. The minimum salary is optional. Reload any job page that was already open.
 
 ![The profile page](docs/screenshots/profile.png)
@@ -70,17 +71,17 @@ most. The minimum salary is optional. Reload any job page that was already open.
 
 Open the month's "Ask HN: Who is hiring?". Each post gets a line:
 
-| On the line       | Meaning                                                       |
-| ----------------- | ------------------------------------------------------------- |
-| Green bar         | 70 or more                                                    |
-| Red bar           | 20 or less; a post that rules you out never gets more than 20 |
-| Gray bar          | In between, or no profile yet                                 |
-| "Solo EE. UU."    | They hire from there only                                     |
-| "3/6 de tu stack" | The post names six technologies and you know three            |
-| "Nueva"           | Posted since your last visit                                  |
+| On the line         | Meaning                                                       |
+| ------------------- | ------------------------------------------------------------- |
+| Green bar           | 70 or more                                                    |
+| Red bar             | 20 or less; a post that rules you out never gets more than 20 |
+| Gray bar            | In between, or no profile yet                                 |
+| "US only"           | They hire from there only                                     |
+| "3/6 of your stack" | The post names six technologies and you know three            |
+| "New"               | Posted since your last visit                                  |
 
-The bar on top filters the thread. "Mostrar" keeps the posts that accept your country, or the ones that score
-70 or more. "Contiene" searches the text. "Descartar" hides a post; "Ver descartadas" brings it back. A
+The bar on top filters the thread. "Show" keeps the posts that accept your country, or the ones that score
+70 or more. "Contains" searches the text. "Dismiss" hides a post; "Show dismissed" brings it back. A
 thread with several pages is filtered one page at a time.
 
 ### 3. Read a job anywhere else
@@ -93,8 +94,8 @@ On a thread, click a post's line first and the popup shows that one.
 
 ### 4. Keep track of it
 
-"Guardar" puts a post on the board, which opens from the popup. Drag cards between columns or use their
-menu, and write notes on them. "Toca dar seguimiento" lists what has been in Applied or Interview for ten
+"Save" puts a post on the board, which opens from the popup. Drag cards between columns or use their
+menu, and write notes on them. "Time to follow up" lists what has been in Applied or Interview for ten
 days. Export a JSON now and then: it is the only backup, because nothing is kept outside your browser.
 
 ## Privacy
@@ -105,9 +106,9 @@ days. Export a JSON now and then: it is the only backup, because nothing is kept
   `jobs.ashbyhq.com` when you open them. Anywhere else it reads the tab you are on when you click its icon
   (`activeTab` and `scripting`), and nothing before that.
 - It makes no network requests, with one exception that is off by default. If you switch on the
-  optional AI and enter your own Claude API key, pressing "Completar con IA" on a post sends the text
+  optional AI and enter your own Claude API key, pressing "Fill in with AI" on a post sends the text
   of that one post to the Claude API (Anthropic). Your profile and your saved posts are not sent.
-  Values filled in that way are marked "(IA)".
+  Values filled in that way are marked "(AI)".
 - The label is added to the page itself, so scripts of the site you are on could read what it shows,
   including the score and the reasons that come from your profile.
 

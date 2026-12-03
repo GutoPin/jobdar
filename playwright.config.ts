@@ -5,4 +5,5 @@ export default defineConfig({
   testMatch: "**/*.e2e.ts",
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
+  use: { locale: "es-ES" },
 });
