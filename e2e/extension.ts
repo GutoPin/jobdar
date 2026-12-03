@@ -91,11 +91,12 @@ export const test = base.extend<{
   context: BrowserContext;
   extension: string;
 }>({
-  context: async ({ locale }, use) => {
+  context: async ({ locale, timezoneId }, use) => {
     const context = await chromium.launchPersistentContext("", {
       // the default shell has no extensions
       channel: "chromium",
       locale,
+      timezoneId,
       args: [
         `--disable-extensions-except=${built}`,
         `--load-extension=${built}`,
