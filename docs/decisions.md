@@ -655,6 +655,11 @@ mode, salary and place were found. Cost: some pages that are not jobs will pass.
 Green from 70, red when the post rules you out, gray in between. The score and the reasons say the same
 in words.
 
+### The profile opens on install
+
+Without a profile there is no score, and nothing else says that the icon is where to start. It opens once,
+on install and not on updates. `tabs.create` needs no permission.
+
 ### The toolbar click, checked by hand
 
 Playwright cannot click the toolbar, so its test hands the popup the page's HTML. The icon's action was

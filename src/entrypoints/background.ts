@@ -52,6 +52,10 @@ async function answer(request: StoreRequest) {
 
 export default defineBackground(() => {
   // register on every start, the worker sleeps
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason !== "install") return;
+    browser.tabs.create({ url: browser.runtime.getURL("/options.html") });
+  });
   browser.runtime.onMessage.addListener(
     (message: unknown, _sender, sendResponse) => {
       // untrusted sender

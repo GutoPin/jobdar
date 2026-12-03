@@ -4,6 +4,7 @@ import {
   type BrowserContext,
   test as base,
   chromium,
+  expect,
   type Page,
 } from "@playwright/test";
 import type { browser } from "wxt/browser";
@@ -112,6 +113,16 @@ export const test = base.extend<{
         body: page.body,
       });
     });
+    // a fresh install opens the profile
+    const isWelcome = (page: Page) => page.url().endsWith("/options.html");
+    let welcome: Page | undefined;
+    await expect
+      .poll(() => {
+        welcome = context.pages().find(isWelcome);
+        return Boolean(welcome);
+      })
+      .toBe(true);
+    await welcome?.close();
     await use(context);
     await context.close();
   },
