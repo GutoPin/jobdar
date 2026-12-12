@@ -36,6 +36,12 @@ test("a saved profile puts a score and its reasons on every label", async ({
     .selectOption("Argentina");
   await profile.getByLabel("Solo me interesa el trabajo remoto").check();
   await profile.getByLabel("Monto").fill("60000");
+  await profile.getByLabel("Zona horaria").fill("Buenos Aires");
+  await profile.getByRole("button", { name: "Guardar perfil" }).click();
+  await expect(form.getByRole("status")).toHaveText(
+    /no conoce esa zona horaria/,
+  );
+  await profile.getByLabel("Zona horaria").fill("America/Lima");
   await profile.getByRole("button", { name: "Guardar perfil" }).click();
   await expect(form.getByRole("status")).toHaveText(/Perfil guardado/);
 

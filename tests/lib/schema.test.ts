@@ -166,4 +166,11 @@ describe("ProfileSchema", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("takes only a time zone the browser can place", () => {
+    const saves = (timezone: string) =>
+      ProfileSchema.safeParse({ ...profile, timezone }).success;
+    expect(["America/Lima", "UTC", "utc", "EST"].filter(saves)).toHaveLength(4);
+    expect(["Buenos Aires", "GMT-3", "Lima"].filter(saves)).toEqual([]);
+  });
 });

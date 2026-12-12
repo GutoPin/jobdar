@@ -35,7 +35,7 @@ const AREAS: [RegExp, low: number, high: number][] = [
 // fixed day, dst ignored
 const DAY = new Date("2026-01-15T12:00:00Z");
 
-function offsetOf(zone: string): number | undefined {
+export function offsetOf(zone: string): number | undefined {
   try {
     const name = new Intl.DateTimeFormat("en", {
       timeZone: zone,

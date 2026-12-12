@@ -14,7 +14,9 @@ const hint = "text-mist";
 
 export function App() {
   const [form, setForm] = useState<ProfileForm>();
-  const [state, setState] = useState<"saved" | "failed" | "loadFailed">();
+  const [state, setState] = useState<
+    "saved" | "failed" | "badZone" | "loadFailed"
+  >();
   const zones = useId();
   const heading = useId();
 
@@ -40,7 +42,12 @@ export function App() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const checked = ProfileSchema.safeParse(profile);
-    if (!checked.success) return setState("failed");
+    if (!checked.success) {
+      const zone = checked.error.issues.some(
+        ({ path }) => path[0] === "timezone",
+      );
+      return setState(zone ? "badZone" : "failed");
+    }
     saveProfile(checked.data).then(
       () => setState("saved"),
       () => setState("failed"),
@@ -184,10 +191,11 @@ export function App() {
           </button>
           <p
             role="status"
-            className={state === "failed" ? "text-brick" : "text-sea"}
+            className={state === "saved" ? "text-sea" : "text-brick"}
           >
             {state === "saved" && t.profile.saved}
             {state === "failed" && t.profile.failed}
+            {state === "badZone" && t.profile.badZone}
           </p>
         </div>
       </form>

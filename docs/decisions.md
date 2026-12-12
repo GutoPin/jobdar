@@ -432,6 +432,9 @@ other 100, and only when the post names a zone that can be placed; otherwise the
 would be without it. "IST" is left out because it is three zones. Offsets are the winter ones, so a
 distance can be an hour off in summer.
 
+The profile's own zone has to be one the browser can place. "Buenos Aires" or "GMT-3" is refused when
+the profile is saved: with it the time zone would never count, and nothing would say why.
+
 ### The score is worked out when it is shown and never stored
 
 It is not a field of a saved post and is not in the exports. Changing the profile changes every

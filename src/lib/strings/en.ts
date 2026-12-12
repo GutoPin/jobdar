@@ -119,6 +119,8 @@ export const en: typeof es = {
     save: "Save profile",
     saved: "Profile saved. Reload any open job to see its score.",
     failed: "The profile could not be saved. Try again.",
+    badZone:
+      "The browser does not know that time zone. Pick one from the list, for example America/Lima.",
     loadFailed: "The profile could not be read. Reload the page.",
   },
 

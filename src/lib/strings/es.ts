@@ -165,6 +165,8 @@ export const es = {
     saved:
       "Perfil guardado. Recarga las ofertas abiertas para ver su puntuación.",
     failed: "No se pudo guardar el perfil. Inténtalo de nuevo.",
+    badZone:
+      "El navegador no conoce esa zona horaria. Elige una de la lista, por ejemplo America/Lima.",
     loadFailed: "No se pudo leer el perfil. Recarga la página.",
   },
 

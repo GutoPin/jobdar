@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { offsetOf } from "../match/timezone";
 import { STATUSES } from "./board";
 import { SHOW } from "./thread";
 
@@ -42,7 +43,8 @@ export const ProfileSchema = z.object({
   stack: z.array(z.string()),
   minSalary: SalarySchema.optional(),
   country: z.string().min(1),
-  timezone: z.string().min(1),
+  // an unknown zone would never count, and say nothing
+  timezone: z.string().refine((zone) => offsetOf(zone) !== undefined),
   remoteOnly: z.boolean(),
 });
 
