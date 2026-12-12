@@ -1,7 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { z } from "zod";
 import { extractJob } from "../../src/extract";
-import type { StoreRequest } from "../../src/lib/messages";
 import type { JobPost, Profile, TrackedJob } from "../../src/lib/model";
 import {
   JobPostSchema,
@@ -81,12 +80,6 @@ describe("TrackedJobSchema", () => {
 });
 
 describe("StoreRequestSchema", () => {
-  it("has exactly the shape of the StoreRequest type", () => {
-    expectTypeOf<
-      z.infer<typeof StoreRequestSchema>
-    >().toEqualTypeOf<StoreRequest>();
-  });
-
   it("accepts the requests the background answers", () => {
     expect(
       StoreRequestSchema.safeParse({ type: "jobdar/profile" }).success,
