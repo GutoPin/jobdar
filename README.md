@@ -42,7 +42,20 @@ optional step can send that one post to the Claude API with your own key. It is 
 
 ## Install
 
-Not in the stores yet. To build it you need Node 24 and pnpm 11. Firefox has to be 140 or later.
+Not in the stores yet. The packages are on the [releases page](https://github.com/GutoPin/jobdar/releases/latest).
+
+Chrome: download [jobdar-chrome.zip](https://github.com/GutoPin/jobdar/releases/latest/download/jobdar-chrome.zip)
+and unzip it into a folder you will keep. Open `chrome://extensions`, turn on Developer mode, choose Load
+unpacked and pick that folder.
+
+Firefox, 140 or later: download
+[jobdar-firefox.zip](https://github.com/GutoPin/jobdar/releases/latest/download/jobdar-firefox.zip). Open
+`about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and pick the zip. The package is not
+signed, so Firefox drops it when it closes and you load it again each time.
+
+### Build it yourself
+
+You need Node 24 and pnpm 11.
 
 ```sh
 pnpm install
@@ -50,13 +63,7 @@ pnpm build          # Chrome: .output/chrome-mv3
 pnpm build:firefox  # Firefox: .output/firefox-mv3
 ```
 
-Chrome: open `chrome://extensions`, turn on Developer mode, choose Load unpacked and pick
-`.output/chrome-mv3`.
-
-Firefox: open `about:debugging#/runtime/this-firefox`, choose Load Temporary Add-on and pick
-`.output/firefox-mv3/manifest.json`.
-
-Firefox drops a temporary add-on when it closes, so there you load it again each time.
+Load `.output/chrome-mv3` in Chrome, or `.output/firefox-mv3/manifest.json` in Firefox, the same way.
 
 ## Use
 
