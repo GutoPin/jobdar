@@ -33,16 +33,17 @@ interface Labelled {
   host: HTMLElement;
   mount: HTMLElement;
   rows: HTMLElement[];
+  postedAt?: string | undefined;
 }
 
-function useThread(ids: string[], on: boolean) {
+function useThread(ids: string[], posted: Record<string, string>, on: boolean) {
   const [view, setView] = useState(NO_VIEW);
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     if (!on) return;
-    sendVisit(ids).then(
+    sendVisit(ids, posted).then(
       (visit) => {
         setFresh(new Set(visit.fresh));
         setDismissed(new Set(visit.dismissed));
@@ -50,7 +51,7 @@ function useThread(ids: string[], on: boolean) {
       },
       () => {},
     );
-  }, [ids, on]);
+  }, [ids, posted, on]);
 
   return {
     view,
@@ -75,16 +76,18 @@ function useThread(ids: string[], on: boolean) {
 function Labels({
   labelled,
   ids,
+  posted,
   bar,
 }: {
   labelled: Labelled[];
   ids: string[];
+  posted: Record<string, string>;
   bar: HTMLElement | undefined;
 }) {
   const [saved, save] = useSaved(ids);
   const profile = useProfile();
   const aiOn = useAi();
-  const thread = useThread(ids, bar !== undefined);
+  const thread = useThread(ids, posted, bar !== undefined);
   const [query, setQuery] = useState("");
   const [, redraw] = useReducer((count: number) => count + 1, 0);
 
@@ -208,6 +211,7 @@ export default defineContentScript({
       element: _,
       rows = [],
       text,
+      postedAt,
       ...page
     }: FoundPost): Labelled => {
       const job = extractJob(text, {
@@ -219,7 +223,7 @@ export default defineContentScript({
       const { host, mount } = shadow();
       host.dataset.jobdar = job.id;
 
-      const entry = { job, text, host, mount, rows };
+      const entry = { job, text, host, mount, rows, postedAt };
       host.addEventListener("click", () => select(entry));
       host.addEventListener("focusin", () => select(entry));
       return entry;
@@ -282,6 +286,11 @@ export default defineContentScript({
         <Labels
           labelled={next}
           ids={next.map(({ job }) => job.id)}
+          posted={Object.fromEntries(
+            next.flatMap(({ job, postedAt }) =>
+              postedAt ? [[job.id, postedAt]] : [],
+            ),
+          )}
           bar={bar}
         />,
       );

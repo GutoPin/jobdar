@@ -119,7 +119,11 @@ const HOUR = 3_600_000;
 const before = (now: string, ms: number) =>
   new Date(Date.parse(now) - ms).toISOString();
 
-export function visit(ids: string[], now: string) {
+export function visit(
+  ids: string[],
+  now: string,
+  posted: Record<string, string> = {},
+) {
   return db.transaction("rw", db.seen, async () => {
     await db.seen
       .where("firstSeen")
@@ -132,14 +136,20 @@ export function visit(ids: string[], now: string) {
     const added = [...new Set(ids)].filter((id) => !have.has(id));
     await db.seen.bulkAdd(added.map((id) => ({ id, firstSeen: now })));
 
-    // new for 12 hours, the first batch never is
+    // new for 12 hours when written after the first visit, so a page opened
+    // later is not new. no time on the post: when it was first seen counts
     const since = before(now, 12 * HOUR);
     const first = known.map((row) => row.firstSeen).sort()[0];
-    const recent = known.filter(
-      (row) => row.firstSeen > since && row.firstSeen !== first,
-    );
+    const written = new Map(Object.entries(posted));
+    const late = (id: string, seen: string) =>
+      first !== undefined && seen > since && (written.get(id) ?? seen) > first;
     return {
-      fresh: first ? [...recent.map((row) => row.id), ...added] : [],
+      fresh: [
+        ...known
+          .filter((row) => late(row.id, row.firstSeen))
+          .map(({ id }) => id),
+        ...added.filter((id) => late(id, now)),
+      ],
       dismissed: known.filter((row) => row.dismissed).map((row) => row.id),
     };
   });

@@ -308,6 +308,41 @@ describe("the posts of a thread", () => {
     expect((await visit(["a", "b", "c"], day(3))).fresh).toEqual([]);
   });
 
+  describe("on a thread of two pages", () => {
+    const posted = {
+      a: day(1, 10),
+      b: day(1, 10),
+      c: day(1, 11),
+      d: day(1, 11),
+    };
+
+    it("are not new when the second page is opened, whatever came with it", async () => {
+      await visit(["a", "b"], day(1, 12), posted);
+      expect((await visit(["b", "c", "d"], day(1, 13), posted)).fresh).toEqual(
+        [],
+      );
+    });
+
+    it("are not new again when a post seen on the first page lands there", async () => {
+      await visit(["a", "b"], day(1, 12), posted);
+      await visit(["c", "d"], day(1, 13), posted);
+      expect((await visit(["b", "c", "d"], day(1, 14), posted)).fresh).toEqual(
+        [],
+      );
+    });
+
+    it("are new on the second page when written after the first visit", async () => {
+      await visit(["a", "b"], day(1, 12), posted);
+      const later = { ...posted, e: "2026-11-01T12:30:00.000Z" };
+      expect((await visit(["b", "c", "e"], day(1, 13), later)).fresh).toEqual([
+        "e",
+      ]);
+      expect((await visit(["b", "c", "e"], day(1, 14), later)).fresh).toEqual([
+        "e",
+      ]);
+    });
+  });
+
   it("are new on a second visit the same day", async () => {
     await visit(["a", "b"], day(1));
     expect((await visit(["a", "b", "c"], day(1, 18))).fresh).toEqual(["c"]);

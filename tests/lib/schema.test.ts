@@ -91,6 +91,13 @@ describe("StoreRequestSchema", () => {
       StoreRequestSchema.safeParse({ type: "jobdar/saved", ids: ["a"] })
         .success,
     ).toBe(true);
+    expect(
+      StoreRequestSchema.safeParse({
+        type: "jobdar/visit",
+        ids: ["a", "b"],
+        posted: { a: "2026-11-02T16:00:00.000Z" },
+      }).success,
+    ).toBe(true);
   });
 
   it("accepts the two requests about the AI", () => {

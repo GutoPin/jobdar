@@ -28,7 +28,7 @@ async function answer(request: StoreRequest) {
       return { ids: await savedIds(request.ids) };
     case "jobdar/visit":
       return {
-        ...(await visit(request.ids, new Date().toISOString())),
+        ...(await visit(request.ids, new Date().toISOString(), request.posted)),
         view: (await getView()) ?? null,
       };
     case "jobdar/dismiss":

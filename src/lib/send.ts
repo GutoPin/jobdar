@@ -25,8 +25,12 @@ export async function sendSaved(ids: string[]): Promise<string[]> {
   return (await ask({ type: "jobdar/saved", ids })).ids ?? [];
 }
 
-export async function sendVisit(ids: string[]) {
-  const { fresh, dismissed, view } = await ask({ type: "jobdar/visit", ids });
+export async function sendVisit(ids: string[], posted: Record<string, string>) {
+  const { fresh, dismissed, view } = await ask({
+    type: "jobdar/visit",
+    ids,
+    posted,
+  });
   return { fresh: fresh ?? [], dismissed: dismissed ?? [], view };
 }
 

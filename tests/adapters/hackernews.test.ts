@@ -66,6 +66,21 @@ describe("hackernews adapter: posts", () => {
     expect(new Set(posts.map((p) => p.url)).size).toBe(posts.length);
   });
 
+  it("reads when each post was written, as a time in UTC", () => {
+    expect(posts[0]?.postedAt).toBe("2026-11-02T16:00:00.000Z");
+    const read = (title: string) =>
+      hackernews.posts(
+        parse(
+          page.replaceAll('title="2026-11-02T16:00:00"', `title="${title}"`),
+        ),
+        new URL("https://news.ycombinator.com/item?id=50338728"),
+      )[0]?.postedAt;
+    expect(read("2026-11-02T16:00:00 1793635200")).toBe(
+      "2026-11-02T16:00:00.000Z",
+    );
+    expect(read("25 days ago")).toBeUndefined();
+  });
+
   it("points at the comment text, where the label is inserted", () => {
     expect(posts[0]?.element.classList.contains("commtext")).toBe(true);
   });

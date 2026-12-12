@@ -644,6 +644,11 @@ The first time a thread is opened its posts are recorded and none is new. After 
 there is new for twelve hours, so a reload does not clear the mark. The first batch never is. Only ids and dates are stored, and
 they are deleted after four months.
 
+A thread has several pages, and a post moves from one to the next as others arrive. So a post is new
+only if its comment was written after the first visit to any post on the page. Before this, one post
+that had moved made a whole page look new. A page with no post seen before has nothing to compare
+with, and none of its posts is new. The time of each comment is read from the page and is not stored.
+
 ### A dismissed post is hidden, not deleted
 
 It can be brought back from the bar. There is no confirmation for that reason.

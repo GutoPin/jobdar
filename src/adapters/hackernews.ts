@@ -28,6 +28,14 @@ function textOf(node: Node): string {
   return text;
 }
 
+// "2026-11-02T16:01:37": utc with no zone, at times with a unix time after it
+function postedAt(row: Element): string | undefined {
+  const [stamp] =
+    row.querySelector(".age")?.getAttribute("title")?.split(" ") ?? [];
+  const time = Date.parse(`${stamp}Z`);
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString();
+}
+
 export const hackernews: SiteAdapter = {
   source: "hackernews",
   host: "news.ycombinator.com",
@@ -55,11 +63,13 @@ export const hackernews: SiteAdapter = {
       }
       rows = [row];
       const text = textOf(element).trim();
+      const posted = postedAt(row);
       found.push({
         element,
         text,
         url: `https://news.ycombinator.com/item?id=${row.id}`,
         rows,
+        ...(posted && { postedAt: posted }),
         ...parseHeader(text.split("\n", 1)[0] ?? ""),
       });
     }

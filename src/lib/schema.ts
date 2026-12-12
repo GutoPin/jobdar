@@ -69,6 +69,7 @@ export const StoreRequestSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("jobdar/visit"),
     ids: z.array(Id).max(5000),
+    posted: z.record(Id, z.string().max(40)),
   }),
   z.object({
     type: z.literal("jobdar/dismiss"),

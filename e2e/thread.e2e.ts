@@ -57,3 +57,29 @@ test("a job page gets no thread bar", async ({ context }) => {
   await expect(page.locator("[data-jobdar]")).toHaveCount(1);
   await expect(page.locator("[data-jobdar-bar]")).toHaveCount(0);
 });
+
+test("marks a post written since the first visit as new, and no other", async ({
+  context,
+}) => {
+  const page = await context.newPage();
+  const html = (await (await page.goto(HIRING))?.text()) ?? "";
+  const bar = page.getByRole("region", { name: "Filtro de Jobdar" });
+  await expect(bar.getByLabel("Solo nuevas (0)")).toBeVisible();
+  // the first visit is stored by the time a second one is answered
+  await page.reload();
+  await expect(bar.getByLabel("Solo nuevas (0)")).toBeVisible();
+
+  const written = new Date(Date.now() + 60_000).toISOString().slice(0, 19);
+  const late = `<tr class="athing comtr" id="90009999"><td><table><tr><td class="ind" indent="0"></td><td class="default"><span class="age" title="${written}"></span><div class="commtext c00">Latecomer | Engineer | REMOTE</div></td></tr></table></td></tr>`;
+  await page.route(HIRING, (route) =>
+    route.fulfill({
+      contentType: "text/html; charset=utf-8",
+      body: html.replace(/<table[^>]*class="comment-tree">/, `$&${late}`),
+    }),
+  );
+  await page.reload();
+  await expect(bar.getByLabel("Solo nuevas (1)")).toBeVisible();
+  await expect(
+    page.locator("tr.comtr", { hasText: "Latecomer" }).getByText("Nueva"),
+  ).toBeVisible();
+});

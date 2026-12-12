@@ -5,6 +5,8 @@ export interface FoundPost {
   company?: string;
   title?: string;
   rows?: HTMLElement[];
+  // iso, utc
+  postedAt?: string;
 }
 
 export interface SiteAdapter {
