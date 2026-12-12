@@ -31,6 +31,11 @@ export function jobId(url: string, title = ""): string {
   return hash.toString(16).padStart(14, "0");
 }
 
+// a hacker news comment keeps its link when its first line is edited
+export function linkId(job: { url: string; source: string }) {
+  return job.source === "hackernews" ? jobId(job.url) : undefined;
+}
+
 export function extractJob(text: string, from: JobSource): JobPost {
   const remote = extractRemote(text);
   const salary = extractSalary(text);
@@ -38,7 +43,7 @@ export function extractJob(text: string, from: JobSource): JobPost {
   const company = from.company?.toLowerCase();
   return {
     ...from,
-    id: jobId(from.url, from.title),
+    id: linkId(from) ?? jobId(from.url, from.title),
     stack: extractStack(text).filter((name) => name.toLowerCase() !== company),
     remote,
     ...extractLocation(text, remote),

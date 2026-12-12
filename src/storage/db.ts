@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Table } from "dexie";
+import { linkId } from "../extract";
 import { type AiSettings, keepFilled } from "../lib/ai";
 import type { JobPost, Profile, Status, TrackedJob } from "../lib/model";
 import type { View } from "../lib/thread";
@@ -24,6 +25,23 @@ db.version(2).stores({ profile: "" });
 
 db.version(3).stores({ settings: "" });
 db.version(4).stores({ seen: "id, firstSeen", view: "" });
+db.version(5).upgrade(async (tx) => {
+  const jobs = tx.table<TrackedJob, string>("jobs");
+  const old = await jobs.toArray();
+  await jobs.clear();
+  await jobs.bulkPut(rekey(old));
+});
+
+// ids from before linkId, and two cards for one post
+function rekey(jobs: TrackedJob[]): TrackedJob[] {
+  const byId = new Map<string, TrackedJob>();
+  for (const old of jobs) {
+    const job = { ...old, id: linkId(old) ?? old.id };
+    const other = byId.get(job.id);
+    if (!other || job.updatedAt > other.updatedAt) byId.set(job.id, job);
+  }
+  return [...byId.values()];
+}
 
 const ME = "me";
 const AI = "ai";
@@ -77,7 +95,8 @@ export async function setStatus(id: string, status: Status, now: string) {
   await db.jobs.update(id, { status, statusAt: now, updatedAt: now });
 }
 
-export function importJobs(jobs: TrackedJob[]): Promise<number> {
+export function importJobs(backup: TrackedJob[]): Promise<number> {
+  const jobs = rekey(backup);
   return db.transaction("rw", db.jobs, async () => {
     const mine = await db.jobs.bulkGet(jobs.map((job) => job.id));
     const newer = jobs.filter(

@@ -24,7 +24,7 @@ describe("extractJob", () => {
     );
     expect(job).toEqual({
       ...from,
-      id: jobId(from.url, from.title),
+      id: jobId(from.url),
       stack: ["TypeScript", "Go"],
       salary: {
         min: 120000,
@@ -73,6 +73,21 @@ describe("extractJob", () => {
       jobId("https://a.example/1", "Designer"),
     );
     expect(jobId("https://a.example/1")).toMatch(/^[0-9a-f]{14}$/);
+  });
+
+  it("keeps the id of a Hacker News post when its first line is edited", () => {
+    const edited = { ...from, title: "Senior Engineer" };
+    expect(extractJob("Acme | Senior Engineer", edited).id).toBe(
+      extractJob("Acme | Engineer", from).id,
+    );
+  });
+
+  it("still tells two titles at one address apart on other sites", () => {
+    const page = { ...from, url: "https://acme.example/jobs", source: "lever" };
+    expect(extractJob("Engineer", page).id).not.toBe(
+      extractJob("Designer", { ...page, title: "Designer" }).id,
+    );
+    expect(extractJob("Engineer", page).id).toBe(jobId(page.url, page.title));
   });
 });
 

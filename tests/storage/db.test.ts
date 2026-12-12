@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { beforeEach, describe, expect, it } from "vitest";
+import { jobId } from "../../src/extract";
 import type { JobPost, Profile } from "../../src/lib/model";
 import {
   allJobs,
@@ -227,8 +228,8 @@ describe("a database from before the AI settings existed", () => {
     old.close();
 
     await db.open();
-    expect(db.verno).toBe(4);
-    expect(await allJobs()).toEqual([saved]);
+    expect(db.verno).toBe(5);
+    expect(await allJobs()).toEqual([{ ...saved, id: jobId(saved.url) }]);
     expect(await getProfile()).toEqual(me);
     expect(await getAi()).toBeUndefined();
   });
@@ -250,11 +251,42 @@ describe("a database from before the profile existed", () => {
     old.close();
 
     await db.open();
-    expect(db.verno).toBe(4);
-    expect(await allJobs()).toEqual([saved]);
+    expect(db.verno).toBe(5);
+    expect(await allJobs()).toEqual([{ ...saved, id: jobId(saved.url) }]);
     expect(await getProfile()).toBeUndefined();
     await saveProfile(me);
     expect(await getProfile()).toEqual(me);
+  });
+});
+
+describe("a database from before a Hacker News post kept its id", () => {
+  it("moves each saved post to the id of its link, and keeps the newer of two", async () => {
+    db.close();
+    await Dexie.delete("jobdar");
+    const old = new Dexie("jobdar");
+    old.version(1).stores({ jobs: "id" });
+    old.version(2).stores({ profile: "" });
+    old.version(3).stores({ settings: "" });
+    old.version(4).stores({ seen: "id, firstSeen", view: "" });
+    const lever = { source: "lever", url: "https://jobs.lever.co/acme/1" };
+    await old.table("jobs").bulkPut([
+      {
+        ...post({ id: "as-posted" }),
+        status: "saved",
+        updatedAt: "2026-11-02",
+      },
+      { ...post({ id: "edited" }), status: "applied", updatedAt: "2026-11-05" },
+      { ...post({ id: "lever-1", ...lever }), status: "saved", updatedAt: "1" },
+    ]);
+    old.close();
+
+    await db.open();
+    expect(db.verno).toBe(5);
+    const cards = (await allJobs()).map((job) => [job.id, job.status]);
+    expect(Object.fromEntries(cards)).toEqual({
+      [jobId(post().url)]: "applied",
+      "lever-1": "saved",
+    });
   });
 });
 
@@ -330,8 +362,13 @@ describe("the date of a status", () => {
 });
 
 describe("importJobs", () => {
-  const tracked = (id: string, updatedAt: string, notes: string) => ({
-    ...post({ id }),
+  const tracked = (
+    id: string,
+    updatedAt: string,
+    notes: string,
+    source = "lever",
+  ) => ({
+    ...post({ id, source }),
     status: "applied" as const,
     updatedAt,
     notes,
@@ -352,5 +389,16 @@ describe("importJobs", () => {
       (await allJobs()).map((j) => [j.id, j.notes]),
     );
     expect(notes).toEqual({ a: "mine", b: "newer", c: "only there" });
+  });
+
+  it("gives a Hacker News post from an older backup the id it has now", async () => {
+    const count = await importJobs([
+      tracked("as-posted", "2026-11-04", "first", "hackernews"),
+      tracked("edited", "2026-11-06", "second", "hackernews"),
+    ]);
+    expect(count).toBe(1);
+    expect((await allJobs()).map((j) => [j.id, j.notes])).toEqual([
+      [jobId(post().url), "second"],
+    ]);
   });
 });

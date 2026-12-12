@@ -307,6 +307,13 @@ salaries written with cents.
 The link kept is origin plus path. People arrive with tracking tails (`?gh_src=...`), and the id of
 a saved job is a hash of its link and title: without this the same job would be saved twice.
 
+On Hacker News the id is a hash of the link alone. A comment keeps its link when its author edits the
+first line, and with the title in the hash an edited post lost its saved and dismissed marks and could
+be saved a second time. Posts saved before this change move to the new id when the extension updates,
+and so do the ones in an older backup when it is imported. Where an edited post had been saved twice,
+the copy changed last is kept. The marks for seen and dismissed posts hold no link and cannot be moved,
+so they start again once.
+
 ### Some pages draw themselves, so the content script keeps watching them
 
 Ashby arrives empty and Greenhouse's board opens a job without loading a page. For those sites a
