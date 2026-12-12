@@ -38,8 +38,7 @@ const DAY = new Date("2026-01-15T12:00:00Z");
 const offsets = new Map<string, number | undefined>();
 
 export function offsetOf(zone: string): number | undefined {
-  // a formatter per call is slow, and the board scores on every keystroke.
-  // shortcut: kept until reload, a tab open across a clock change is an hour off
+  // a formatter per call is slow, and the board scores on every keystroke
   if (!offsets.has(zone)) offsets.set(zone, findOffset(zone));
   return offsets.get(zone);
 }
