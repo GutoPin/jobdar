@@ -101,3 +101,38 @@ test("a saved profile puts a score and its reasons on every label", async ({
     "2/3 de tu stack, remoto, no acepta LATAM, paga tu mínimo",
   );
 });
+
+test("a sponsored visa opens an office abroad to someone who would move", async ({
+  context,
+  extension,
+}) => {
+  const profile = await context.newPage();
+  await profile.goto(`${extension}/options.html`);
+  const form = profile.getByRole("form", { name: "Tu perfil" });
+  await profile.getByLabel("Tu stack").fill("python, postgres");
+  await profile.getByLabel("País desde el que trabajas").selectOption("Peru");
+  await profile.getByRole("button", { name: "Guardar perfil" }).click();
+  await expect(form.getByRole("status")).toHaveText(/Perfil guardado/);
+
+  const thread = await context.newPage();
+  await thread.goto(HIRING);
+  const berlin = thread
+    .locator("tr.comtr", { hasText: "Loomwork" })
+    .locator("[data-jobdar]");
+  await expect(berlin.locator(".score")).toHaveAttribute("data-tone", "closed");
+  await expect(berlin.locator(".reasons")).toContainText("no acepta LATAM");
+
+  const moves = profile.getByLabel(/Me mudaría/);
+  await moves.check();
+  await profile.getByRole("button", { name: "Guardar perfil" }).click();
+  await expect(form.getByRole("status")).toHaveText(/Perfil guardado/);
+  await profile.reload();
+  await expect(moves).toBeChecked();
+
+  await thread.reload();
+  await expect(berlin.locator(".reasons")).toContainText("patrocina la visa");
+  await expect(berlin.locator(".score")).not.toHaveAttribute(
+    "data-tone",
+    "closed",
+  );
+});

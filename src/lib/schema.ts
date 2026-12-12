@@ -46,6 +46,7 @@ export const ProfileSchema = z.object({
   // an unknown zone would never count, and say nothing
   timezone: z.string().refine((zone) => offsetOf(zone) !== undefined),
   remoteOnly: z.boolean(),
+  relocate: z.boolean().optional(),
 });
 
 export const AiAnswerSchema = z.object({

@@ -41,4 +41,6 @@ export interface Profile {
   country: string;
   timezone: string;
   remoteOnly: boolean;
+  // would move for a job that sponsors the visa
+  relocate?: boolean;
 }

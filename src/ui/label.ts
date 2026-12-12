@@ -75,6 +75,7 @@ function words(reason: Reason, country: string): Words {
     case "remote":
       return toned(t.reason.remote[reason.remote], TONE[reason.fit]);
     case "location":
+      if (reason.visa) return { text: t.reason.sponsors };
       if (reason.fit === "unknown") return { text: t.reason.noPlace };
       return reason.fit === "yes"
         ? toned(t.reason.accepts(t.place(country)), "open")

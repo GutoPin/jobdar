@@ -146,6 +146,47 @@ describe("scoreJob", () => {
     expect(score(north, { ...me, country: "Mexico" })).toBe(100);
   });
 
+  describe("for someone who would move for a sponsored visa", () => {
+    const berlin = { locations: ["Germany"], acceptsLatam: false as const };
+    const mover = { ...me, remoteOnly: false, relocate: true };
+
+    it("does not rule out a post that sponsors one, and counts the place as open", () => {
+      const sponsored = post({ ...berlin, remote: "onsite", visa: true });
+      expect(scoreJob(sponsored, mover).score).toBe(84);
+      expect(scoreJob(sponsored, mover).reasons[1]).toEqual({
+        about: "location",
+        fit: "unknown",
+        latam: false,
+        visa: true,
+      });
+    });
+
+    it("still rules out a post that sponsors none, or does not say", () => {
+      expect(score({ ...berlin, visa: false }, mover)).toBe(CAP);
+      expect(score(berlin, mover)).toBe(CAP);
+    });
+
+    it("changes nothing for someone who would not move", () => {
+      const stays = { ...me, remoteOnly: false };
+      expect(score({ ...berlin, visa: true }, stays)).toBe(CAP);
+    });
+
+    it("leaves a post that already takes the country as it was", () => {
+      expect(scoreJob(post({ visa: true }), mover).reasons[1]).toEqual({
+        about: "location",
+        fit: "yes",
+        latam: false,
+      });
+    });
+
+    it("keeps the office ruled out when the profile also says remote only", () => {
+      const both = { ...mover, remoteOnly: true };
+      expect(score({ ...berlin, remote: "onsite", visa: true }, both)).toBe(
+        CAP,
+      );
+    });
+  });
+
   it("caps an office job for someone who wants remote only", () => {
     expect(score({ remote: "onsite" })).toBe(CAP);
     expect(score({ remote: "hybrid" })).toBe(CAP);

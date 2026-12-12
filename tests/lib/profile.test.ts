@@ -17,6 +17,7 @@ describe("toForm", () => {
       country: "",
       timezone: "America/Bogota",
       remoteOnly: false,
+      relocate: false,
       amount: "",
       currency: "USD",
       period: "year",
@@ -29,6 +30,7 @@ describe("toForm", () => {
       country: "Peru",
       timezone: "America/Lima",
       remoteOnly: true,
+      relocate: false,
       amount: "4500",
       currency: "USD",
       period: "month",
@@ -39,6 +41,13 @@ describe("toForm", () => {
 describe("fromForm", () => {
   it("gives back the profile it was shown", () => {
     expect(fromForm(toForm(profile, "x"))).toEqual({ profile, unknown: [] });
+  });
+
+  it("keeps the wish to move for a visa, and leaves it out when there is none", () => {
+    const mover = { ...profile, relocate: true };
+    expect(toForm(mover, "x").relocate).toBe(true);
+    expect(fromForm(toForm(mover, "x")).profile).toEqual(mover);
+    expect("relocate" in fromForm(toForm(profile, "x")).profile).toBe(false);
   });
 
   it("reads technologies however they are typed, and says which it does not know", () => {

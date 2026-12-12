@@ -421,6 +421,16 @@ A post that names North America alone has set a limit: it is open to the US, Can
 closed to everyone else. `acceptsLatam` stays unknown for it, because Mexico is in Latin America, but
 the score does not read that as an open list.
 
+### A sponsored visa opens a closed place
+
+The profile can say the candidate would move for a job that sponsors a visa. For them, a post that
+does not hire where they live and sponsors one is not ruled out. Its location counts as unknown, for
+half the points, and the reason reads "sponsors a visa". It is not a post that accepts the country:
+the thread filter for those leaves it out, and the filter for possible posts keeps it. A post that
+refuses sponsorship, or does not mention it, stays ruled out. So does an office when the profile also
+says remote only. The reason is on the label, where the site could read it, and the privacy text says
+so.
+
 ### Salaries are compared per year, across currencies
 
 A month counts as a twelfth of a year and an hour as one of 2080. Other currencies are converted with the

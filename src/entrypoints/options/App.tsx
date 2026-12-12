@@ -119,6 +119,15 @@ export function App() {
           {t.profile.remoteOnly}
         </label>
 
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={form.relocate}
+            onChange={(event) => set({ relocate: event.target.checked })}
+          />
+          {t.profile.relocate}
+        </label>
+
         <fieldset className="grid gap-1">
           <legend className="font-semibold">{t.profile.salary}</legend>
           <div className="mt-1 flex flex-wrap gap-2">

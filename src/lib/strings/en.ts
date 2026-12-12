@@ -84,6 +84,7 @@ export const en: typeof es = {
     rejects: (place) => `does not accept ${place}`,
     latam: "LATAM",
     noPlace: "does not say where they hire",
+    sponsors: "sponsors a visa",
     pays: "pays your minimum",
     paysLess: "pays less than your minimum",
     paysClose: "pays close to your minimum",
@@ -108,6 +109,7 @@ export const en: typeof es = {
     country: "Country you work from",
     chooseCountry: "Choose a country",
     remoteOnly: "I only want remote work",
+    relocate: "I would move for a job that sponsors a visa",
     timezone: "Time zone",
     timezoneHint:
       "Counts for jobs that ask for certain hours. Up to 4 hours apart is a fit.",

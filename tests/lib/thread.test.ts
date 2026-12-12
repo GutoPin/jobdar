@@ -48,6 +48,17 @@ describe("shows", () => {
     expect(seen({ match: match(20, "yes", "no") }, accepts)).toBe(false);
   });
 
+  it("takes a post opened by a visa for possible, not for one that accepts the country", () => {
+    const sponsored: Match = {
+      score: 60,
+      reasons: [
+        { about: "location", fit: "unknown", latam: false, visa: true },
+      ],
+    };
+    expect(seen({ match: sponsored }, { show: "possible" })).toBe(true);
+    expect(seen({ match: sponsored }, { show: "accepts" })).toBe(false);
+  });
+
   it("keeps the good scores", () => {
     expect(seen({ match: match(70, "yes") }, { show: "good" })).toBe(true);
     expect(seen({ match: match(69, "yes") }, { show: "good" })).toBe(false);

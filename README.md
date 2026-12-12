@@ -63,7 +63,8 @@ Firefox drops a temporary add-on when it closes, so there you load it again each
 ### 1. Fill in your profile
 
 It opens when you install Jobdar; later it is in the icon's popup. Your country and stack are what the score depends on
-most. The minimum salary is optional. Reload any job page that was already open.
+most. The minimum salary is optional. If you would move for a job that sponsors a visa, tick that box: an
+office abroad that sponsors one is no longer ruled out. Reload any job page that was already open.
 
 ![The profile page](docs/screenshots/profile.png)
 

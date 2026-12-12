@@ -155,6 +155,14 @@ describe("ProfileSchema", () => {
     expect(ProfileSchema.parse(without)).toEqual(without);
   });
 
+  it("accepts a profile that would move for a visa", () => {
+    const mover = { ...profile, relocate: true };
+    expect(ProfileSchema.parse(mover)).toEqual(mover);
+    expect(
+      ProfileSchema.safeParse({ ...profile, relocate: "yes" }).success,
+    ).toBe(false);
+  });
+
   it("rejects a profile with no country, and a salary that is not an amount", () => {
     expect(ProfileSchema.safeParse({ ...profile, country: "" }).success).toBe(
       false,

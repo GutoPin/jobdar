@@ -21,7 +21,7 @@ export type Fit = "yes" | "no" | "unknown";
 export type Reason =
   | { about: "stack"; matched: number; of: number }
   | { about: "remote"; fit: Fit; remote: Remote }
-  | { about: "location"; fit: Fit; latam: boolean }
+  | { about: "location"; fit: Fit; latam: boolean; visa?: true }
   | { about: "salary"; fit: Fit; stated: boolean; converted?: true }
   | { about: "timezone"; fit: Fit; hours: number };
 
@@ -165,7 +165,10 @@ export function scoreJob(job: JobPost, profile: Profile): Match {
     if (fit === "no") ruledOut = true;
   }
 
-  const location = locationFit(job, profile.country);
+  const hires = locationFit(job, profile.country);
+  // a sponsored visa opens a closed place to someone who would move
+  const sponsored = hires === "no" && profile.relocate && job.visa === true;
+  const location = sponsored ? "unknown" : hires;
   add(WEIGHTS.location, VALUE[location]);
   reasons.push({
     about: "location",
@@ -174,6 +177,7 @@ export function scoreJob(job: JobPost, profile: Profile): Match {
       location === "no" &&
       job.acceptsLatam === false &&
       (REGIONS[profile.country] ?? []).includes("LATAM"),
+    ...(sponsored && { visa: true }),
   });
   if (location === "no") ruledOut = true;
 

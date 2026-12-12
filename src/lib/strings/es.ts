@@ -126,6 +126,7 @@ export const es = {
     rejects: (place: string) => `no acepta ${place}`,
     latam: "LATAM",
     noPlace: "no dice desde dónde contratan",
+    sponsors: "patrocina la visa",
     pays: "paga tu mínimo",
     paysLess: "paga menos de tu mínimo",
     paysClose: "paga cerca de tu mínimo",
@@ -153,6 +154,7 @@ export const es = {
     country: "País desde el que trabajas",
     chooseCountry: "Elige un país",
     remoteOnly: "Solo me interesa el trabajo remoto",
+    relocate: "Me mudaría por un trabajo que patrocine la visa",
     timezone: "Zona horaria",
     timezoneHint:
       "Cuenta en las ofertas que piden un horario. Hasta 4 horas de diferencia encaja.",

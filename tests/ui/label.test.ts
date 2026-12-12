@@ -240,6 +240,12 @@ describe("matchParts", () => {
     ]);
   });
 
+  it("says the visa is what opens a place that does not take the country", () => {
+    expect(
+      words([{ about: "location", fit: "unknown", latam: false, visa: true }]),
+    ).toEqual([{ text: "patrocina la visa" }]);
+  });
+
   it("says how the pay compares, or why it cannot tell", () => {
     expect(
       words([

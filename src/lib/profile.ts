@@ -8,6 +8,7 @@ export interface ProfileForm {
   country: string;
   timezone: string;
   remoteOnly: boolean;
+  relocate: boolean;
   amount: string;
   currency: string;
   period: Salary["period"];
@@ -23,6 +24,7 @@ export function toForm(
     country: profile?.country ?? "",
     timezone: profile?.timezone ?? timezone,
     remoteOnly: profile?.remoteOnly ?? false,
+    relocate: profile?.relocate ?? false,
     amount: salary?.min === undefined ? "" : String(salary.min),
     currency: salary?.currency ?? "USD",
     period: salary?.period ?? "year",
@@ -67,6 +69,7 @@ export function fromForm(form: ProfileForm): {
       country: form.country,
       timezone: form.timezone.trim(),
       remoteOnly: form.remoteOnly,
+      ...(form.relocate && { relocate: true }),
     },
     unknown,
   };
