@@ -19,6 +19,10 @@ test("a browser that is not in Spanish gets English", async ({
   await thread.goto(HIRING);
   const first = thread.locator("[data-jobdar]").first();
   await expect(first).toContainText("accepts Argentina");
+  await expect(first.locator("div[lang]").first()).toHaveAttribute(
+    "lang",
+    "en",
+  );
   await expect(
     thread.getByRole("region", { name: "Jobdar filter" }),
   ).toContainText("16 of 16 posts");

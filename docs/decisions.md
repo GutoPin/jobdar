@@ -700,6 +700,9 @@ typed against the Spanish one, so a missing text does not compile. The browser t
 one that repeats the main path in English. Cost: someone who keeps their browser in English cannot choose
 Spanish.
 
+The label and the thread bar sit on pages written in another language, so each carries its own `lang`.
+Without it a screen reader reads Spanish with the voice of the page.
+
 ### The toolbar click, checked by hand
 
 Playwright cannot click the toolbar, so its test hands the popup the page's HTML. The icon's action was

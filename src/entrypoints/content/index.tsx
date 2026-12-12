@@ -176,6 +176,8 @@ function shadow(): { host: HTMLElement; mount: HTMLElement } {
   const style = document.createElement("style");
   style.textContent = css;
   const mount = document.createElement("div");
+  // the page has its own language
+  mount.lang = t.lang;
   host.attachShadow({ mode: "open" }).append(style, mount);
   return { host, mount };
 }

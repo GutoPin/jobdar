@@ -9,6 +9,13 @@ test("the thread bar filters, dismisses and remembers", async ({
   const bar = page.getByRole("region", { name: "Filtro de Jobdar" });
   await expect(bar.getByRole("status")).toHaveText("16 de 16 ofertas");
   await expect(bar.getByLabel("Mostrar")).toBeDisabled();
+  // the page is in english, a screen reader has to be told
+  for (const host of ["[data-jobdar-bar]", "[data-jobdar]"]) {
+    await expect(page.locator(`${host} div[lang]`).first()).toHaveAttribute(
+      "lang",
+      "es",
+    );
+  }
 
   await bar.getByLabel("Contiene").fill("clickhouse");
   const rows = page.locator("[data-jobdar]:visible");
