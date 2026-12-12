@@ -410,6 +410,10 @@ post open to "LATAM" or "Americas" is open to someone in Peru. The answer is "no
 in the post matches and the post really did set a limit. A list the post left open ("US and many
 other countries") stays unknown.
 
+A post that names North America alone has set a limit: it is open to the US, Canada and Mexico and
+closed to everyone else. `acceptsLatam` stays unknown for it, because Mexico is in Latin America, but
+the score does not read that as an open list.
+
 ### Salaries are compared per year, across currencies
 
 A month counts as a twelfth of a year and an hour as one of 2080. Other currencies are converted with the

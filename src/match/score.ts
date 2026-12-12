@@ -95,11 +95,11 @@ const VALUE: Record<Fit, number> = { yes: 1, unknown: 0.5, no: 0 };
 function locationFit(job: JobPost, country: string): Fit {
   const mine = ["Worldwide", country, ...(REGIONS[country] ?? [])];
   if (job.locations.some((place) => mine.includes(place))) return "yes";
+  if (job.locations.length === 0) return "unknown";
+  // north america alone is also "unknown", and is a limit
+  const closed = job.locations.every((place) => place === "North America");
   // list left open, rules nobody out
-  if (job.locations.length === 0 || job.acceptsLatam === "unknown") {
-    return "unknown";
-  }
-  return "no";
+  return job.acceptsLatam === "unknown" && !closed ? "unknown" : "no";
 }
 
 // rough yearly hours

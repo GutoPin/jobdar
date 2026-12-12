@@ -138,6 +138,14 @@ describe("scoreJob", () => {
     });
   });
 
+  it("takes North America alone for a limit, as the extractor writes it", () => {
+    const north = extractLocation("Acme | Remote (North America)");
+    expect(north.acceptsLatam).toBe("unknown");
+    expect(score(north)).toBe(CAP);
+    expect(score(north, { ...me, country: "Germany" })).toBe(CAP);
+    expect(score(north, { ...me, country: "Mexico" })).toBe(100);
+  });
+
   it("caps an office job for someone who wants remote only", () => {
     expect(score({ remote: "onsite" })).toBe(CAP);
     expect(score({ remote: "hybrid" })).toBe(CAP);
