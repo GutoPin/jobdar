@@ -224,6 +224,41 @@ describe("extractSalary", () => {
     expect(extractSalary("costs $20")).toBeUndefined();
   });
 
+  it("reads pay in currencies whose unit is worth little", () => {
+    expect(extractSalary("Salario: COP 8.000.000 mensuales")).toEqual({
+      min: 8000000,
+      max: 8000000,
+      currency: "COP",
+      period: "month",
+      raw: "COP 8.000.000 mensuales",
+    });
+    expect(extractSalary("CLP 2.500.000 - 3.200.000 al mes")).toEqual({
+      min: 2500000,
+      max: 3200000,
+      currency: "CLP",
+      period: "month",
+      raw: "CLP 2.500.000 - 3.200.000 al mes",
+    });
+    expect(extractSalary("ARS 1.500.000 mensuales")?.min).toBe(1500000);
+    expect(extractSalary("MXN 120,000 mensuales")?.min).toBe(120000);
+    expect(extractSalary("JPY 8,000,000 - 12,000,000 per year")).toEqual(
+      year(8000000, 12000000, "JPY", "JPY 8,000,000 - 12,000,000 per year"),
+    );
+    expect(extractSalary("INR 4,000,000 per year")?.min).toBe(4000000);
+    expect(extractSalary("SEK 650,000")?.period).toBe("year");
+  });
+
+  it("keeps the low end of those currencies when the period is stated", () => {
+    expect(extractSalary("INR 800,000 per year")?.min).toBe(800000);
+    expect(extractSalary("₹25,000 per month")?.min).toBe(25000);
+  });
+
+  it("refuses an amount in those currencies that could be a month's pay", () => {
+    expect(extractSalary("COP 8.000.000")).toBeUndefined();
+    expect(extractSalary("MXN 60,000")).toBeUndefined();
+    expect(extractSalary("SEK 55,000")).toBeUndefined();
+  });
+
   it("takes the first salary when a post lists several roles", () => {
     expect(
       extractSalary(

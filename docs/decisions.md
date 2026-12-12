@@ -56,6 +56,10 @@ dropped, as are amounts with words like "raised" or "bonus" right before or afte
 plausible range for their period, and amounts under 10,000 with no period (they could be monthly, a
 stipend or a price).
 
+The top of the range and the 10,000 are counted in dollars. For a currency whose unit is worth far
+less they are multiplied by ten (SEK, NOK, DKK, MXN), a hundred (INR, JPY) or a thousand (ARS, CLP,
+COP). So 8,000,000 COP a month is read, and 60,000 MXN with no period is not: it is a month's pay.
+
 ### The stack dictionary has three kinds of alias
 
 Most match in any casing (`k8s`). Some match in exact casing only (`TS`, `Go`, `Swift`), because the

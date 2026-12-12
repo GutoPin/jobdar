@@ -53,6 +53,19 @@ const LIMITS = {
   year: [10_000, 3_000_000],
 } as const;
 
+// rough units per dollar, where far from one
+const SCALE: Record<string, number> = {
+  SEK: 10,
+  NOK: 10,
+  DKK: 10,
+  MXN: 10,
+  INR: 100,
+  JPY: 100,
+  ARS: 1000,
+  CLP: 1000,
+  COP: 1000,
+};
+
 function toNumber(text: string): number {
   const [, thousands, cents = "0"] =
     /^(\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{2}))?$/.exec(text) ?? [];
@@ -121,16 +134,17 @@ export function extractSalary(text: string): Salary | undefined {
     }
     if (NOT_PAY_AFTER.test(text.slice(stop, stop + 30))) continue;
 
+    const scale = SCALE[currency] ?? 1;
     const top = second ?? first;
     let per: Salary["period"];
     // month has an h in it
     if (period)
       per = MONTH.test(period) ? "month" : HOUR.test(period) ? "hour" : "year";
-    else if (top >= LIMITS.year[0]) per = "year";
+    else if (top >= LIMITS.year[0] * scale) per = "year";
     else continue;
 
     const [low, high] = LIMITS[per];
-    if (first < low || top > high) continue;
+    if (first < low || top > high * scale) continue;
 
     const raw = text.slice(start, stop).trim();
     if (second !== undefined) {
